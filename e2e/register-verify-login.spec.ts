@@ -2,6 +2,7 @@
 // step 1; steps 2–6 land with US3 in Phase 5). Runs against the REAL Orders
 // API (:3000) + Vite (:5173). Registers via the UI with a run-fresh email.
 import { expect, test } from '@playwright/test';
+import { tokenFromLink, waitForVerificationLink } from './helpers/mail-log.js';
 
 // Run-fresh email: the generic limiter is keyed per-IP, and reruns of the
 // journey must not collide with accounts from earlier runs.
@@ -65,3 +66,60 @@ test('an already-registered email shows the duplicate banner with a sign-in acti
   await expect(page.getByTestId('auth-banner')).toHaveText('This email is already in use.');
   await expect(page.getByRole('link', { name: 'Go to sign in' })).toHaveAttribute('href', '/login');
 });
+
+// ── Part 2 (T024): quickstart S1 steps 2–6 — verify → reuse → sign in ──
+// One sequential test: the journey shares one account + one link.
+
+test('S1 journey steps 2-6: verify-first, verified, already-used, sign-in, restart persistence', async ({ browser, page }) => {
+  const email = `e2e-s1-verify-${RUN_ID}@test.local`;
+
+  // Step 1 (setup): register via the UI → "check your inbox".
+  await page.goto('/register');
+  await page.getByLabel('Name').fill('E2E Verify');
+  await page.getByLabel('Email').fill(email);
+  await page.getByLabel('Password').fill(PASSWORD);
+  await page.getByRole('button', { name: 'Create account' }).click();
+  await expect(page.getByTestId('register-success')).toBeVisible();
+
+  // Step 2: signing in BEFORE verification → the verify-first state.
+  await page.goto('/login');
+  await page.getByLabel('Email').fill(email);
+  await page.getByLabel('Password').fill(PASSWORD);
+  await page.getByRole('button', { name: 'Sign in' }).click();
+  await expect(page.getByTestId('auth-banner')).toHaveText(
+    'Please verify your email before signing in.',
+  );
+  await expect(page.getByTestId('resend-verification')).toBeVisible();
+
+  // The emailed link lands on the app's verify screen with its token.
+  const link = await waitForVerificationLink(email);
+  const token = tokenFromLink(link);
+  expect(token.length).toBeGreaterThan(10);
+
+  // Step 3: open the verification link → verified → "go to sign in".
+  await page.goto(`/verify?token=${token}`);
+  await expect(page.getByTestId('verify-success')).toContainText(/verified/i);
+  await expect(page.getByRole('link', { name: 'Go to sign in' })).toHaveAttribute('href', '/login');
+
+  // Step 4: reopen the SAME link → "link already used" + resend.
+  await page.goto(`/verify?token=${token}`);
+  await expect(page.getByTestId('verify-already-used')).toContainText(/already used/i);
+  await expect(page.getByRole('button', { name: 'Resend verification email' })).toBeVisible();
+
+  // Step 5: sign in with the now-verified account → personalized landing.
+  await page.goto('/login');
+  await page.getByLabel('Email').fill(email);
+  await page.getByLabel('Password').fill(PASSWORD);
+  await page.getByRole('button', { name: 'Sign in' }).click();
+  await expect(page.getByTestId('home-name')).toContainText('E2E Verify');
+
+  // Step 6 (SC-006): "close the browser, reopen" — a fresh context restored
+  // with the saved cookies must still be signed in (httpOnly cookie flow).
+  const storageState = await page.context().storageState();
+  const reopened = await browser.newContext({ storageState });
+  const restoredPage = await reopened.newPage();
+  await restoredPage.goto('/');
+  await expect(restoredPage.getByTestId('home-name')).toContainText('E2E Verify');
+  await reopened.close();
+});
+

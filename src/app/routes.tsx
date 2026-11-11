@@ -8,11 +8,8 @@ import type { JSX } from 'react';
 import { HomeScreen } from '../features/auth/screens/home-screen.js';
 import { LoginScreen } from '../features/auth/screens/login-screen.js';
 import { RegisterScreen } from '../features/auth/screens/register-screen.js';
+import { VerifyScreen } from '../features/auth/screens/verify-screen.js';
 import { AppShell, RequireSignedIn, RequireSignedOut } from './session-guard.js';
-
-function VerifyPlaceholder(): JSX.Element {
-  return <section data-testid="placeholder-verify">verify (T025)</section>;
-}
 
 function ForgotPlaceholder(): JSX.Element {
   return <section data-testid="placeholder-forgot">forgot (T029)</section>;
@@ -44,11 +41,7 @@ export function AppRoutes(): JSX.Element {
         />
         <Route
           path="/verify"
-          element={
-            <RequireSignedOut>
-              <VerifyPlaceholder />
-            </RequireSignedOut>
-          }
+          element={<VerifyScreen />}
         />
         <Route
           path="/forgot"

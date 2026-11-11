@@ -204,13 +204,13 @@ WITHOUT a network call.
 
 ### Tests for User Story 3 (write FIRST, ensure they FAIL)
 
-- [ ] T023 [P] [US3] Component tests `src/features/auth/screens/verify-screen.test.tsx`:
+- [x] T023 [P] [US3] Component tests `src/features/auth/screens/verify-screen.test.tsx`:
       success → "go to sign in" action, TOKEN_ALREADY_USED → "link already
       used" + resend, TOKEN_INVALID_OR_EXPIRED → "expired or invalid" +
       resend, missing/empty `?token=` → invalid state with NO request
       (assert api stub not called), resend → neutral always-sent
       confirmation (FR-006)
-- [ ] T024 [P] [US3] E2E `e2e/register-verify-login.spec.ts` — part 2 (S1
+- [x] T024 [P] [US3] E2E `e2e/register-verify-login.spec.ts` — part 2 (S1
       steps 2–6): extract verification link from the API's console-mail log
       (test setup reads the dev server log file like the API's own
       quickstart validator), open it via UI → verified; reopen same link →
@@ -219,10 +219,10 @@ WITHOUT a network call.
 
 ### Implementation for User Story 3
 
-- [ ] T025 [US3] Implement `src/features/auth/screens/verify-screen.tsx` +
+- [x] T025 [US3] Implement `src/features/auth/screens/verify-screen.tsx` +
       css: reads `?token=` (URLSearchParams, never stored/logged), three
       outcomes + resend per FR-005 — `useSearchParams` from react-router
-- [ ] T026 [US3] Wire `/verify` route in `src/app/routes.tsx` (public —
+- [x] T026 [US3] Wire `/verify` route in `src/app/routes.tsx` (public —
       link is consumed signed-out)
 
 **Checkpoint**: Full S1 journey green E2E: register → verify → reuse →

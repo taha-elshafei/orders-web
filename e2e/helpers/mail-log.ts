@@ -1,0 +1,62 @@
+/**
+ * E2E helper: extract the latest emailed link for an address from the Orders
+ * API's console-mail log (dev transport logs `mail.sent_via_console_transport`
+ * with the full link). Phase 5+ journeys consume the emailed links exactly
+ * like the API's own quickstart validator does.
+ */
+import { readFileSync, existsSync } from 'node:fs';
+
+/** Candidate log files, newest convention first (override via env). */
+function logCandidates(): string[] {
+  if (process.env.ORDERS_API_LOG !== undefined) return [process.env.ORDERS_API_LOG];
+  return [
+    'D:/Projects/Orders/dev-api-run4.log',
+    'D:/Projects/Orders/dev-api-run3.log',
+    'D:/Projects/Orders/dev-api-run2.log',
+    'D:/Projects/Orders/dev-api.log',
+  ];
+}
+
+/** Waits until the log contains a verification link for the email, then
+ * returns the raw link (API base URL + token). */
+export async function waitForVerificationLink(
+  email: string,
+  timeoutMs = 10_000,
+): Promise<string> {
+  const deadline = Date.now() + timeoutMs;
+  let lastError = 'no log file found';
+  while (Date.now() < deadline) {
+    for (const path of logCandidates()) {
+      if (!existsSync(path)) {
+        lastError = `missing: ${path}`;
+        continue;
+      }
+      try {
+        const content = readFileSync(path, 'utf8');
+        const lines = content.split(/\r?\n/).reverse(); // newest first
+        for (const line of lines) {
+          if (!line.includes(email)) continue;
+          if (!line.includes('mail.sent_via_console_transport')) continue;
+          const match = /"link":"([^"]+)"/.exec(line);
+          if (match?.[1] !== undefined && match[1].includes('token=')) {
+            return match[1];
+          }
+        }
+        lastError = `log has no verification line for ${email}`;
+      } catch (error: unknown) {
+        lastError = `read failed: ${String(error)}`;
+      }
+    }
+    await new Promise((resolve) => setTimeout(resolve, 250));
+  }
+  throw new Error(`verification link not found for ${email}: ${lastError}`);
+}
+
+/** Extracts just the token from an emailed link. */
+export function tokenFromLink(link: string): string {
+  const token = new URL(link).searchParams.get('token');
+  if (token === null || token.length === 0) {
+    throw new Error(`no token in link: ${link}`);
+  }
+  return token;
+}
