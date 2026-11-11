@@ -1,6 +1,6 @@
 // Component tests: session context (T011) — TDD: written FIRST. The auth-api
 // module is stubbed at the module boundary (constitution V).
-import { render, screen, waitFor } from '@testing-library/react';
+import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { JSX } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -51,6 +51,8 @@ function renderProbe(): void {
 
 beforeEach(() => {
   vi.resetAllMocks();
+  // The was-signed-in tab flag must never leak between tests.
+  sessionStorage.clear();
 });
 
 describe('SessionProvider bootstrap', () => {
@@ -114,6 +116,32 @@ describe('signOut (FR-003)', () => {
 
     await waitFor(() => expect(screen.getByText('status=signed-out')).toBeInTheDocument());
     expect(mockedLogout).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('boot with a previously signed-in tab (FR-014 via reset revocation)', () => {
+  it('shows the session-ended notice when a tab that WAS signed in boots into a dead session', async () => {
+    // First mount: a successful boot marks the tab as signed-in.
+    mockedRefresh.mockResolvedValue(undefined);
+    mockedMe.mockResolvedValue({ user });
+    renderProbe();
+    await waitFor(() => expect(screen.getByText('status=signed-in')).toBeInTheDocument());
+    cleanup();
+
+    // The session is revoked server-side; the SAME tab reloads.
+    mockedRefresh.mockRejectedValue(new Error('session revoked'));
+    renderProbe();
+
+    await waitFor(() => expect(screen.getByText('status=signed-out')).toBeInTheDocument());
+    expect(screen.getByText('notice=session-ended')).toBeInTheDocument();
+  });
+
+  it('does NOT show the notice on a tab that was never signed in (normal boot)', async () => {
+    mockedRefresh.mockRejectedValue(new Error('no session'));
+    renderProbe();
+
+    await waitFor(() => expect(screen.getByText('status=signed-out')).toBeInTheDocument());
+    expect(screen.getByText('notice=-')).toBeInTheDocument();
   });
 });
 

@@ -6,18 +6,12 @@
 import { Navigate, Route, Routes } from 'react-router';
 import type { JSX } from 'react';
 import { HomeScreen } from '../features/auth/screens/home-screen.js';
+import { ForgotScreen } from '../features/auth/screens/forgot-screen.js';
 import { LoginScreen } from '../features/auth/screens/login-screen.js';
 import { RegisterScreen } from '../features/auth/screens/register-screen.js';
+import { ResetScreen } from '../features/auth/screens/reset-screen.js';
 import { VerifyScreen } from '../features/auth/screens/verify-screen.js';
 import { AppShell, RequireSignedIn, RequireSignedOut } from './session-guard.js';
-
-function ForgotPlaceholder(): JSX.Element {
-  return <section data-testid="placeholder-forgot">forgot (T029)</section>;
-}
-
-function ResetPlaceholder(): JSX.Element {
-  return <section data-testid="placeholder-reset">reset (T030)</section>;
-}
 
 export function AppRoutes(): JSX.Element {
   return (
@@ -47,17 +41,13 @@ export function AppRoutes(): JSX.Element {
           path="/forgot"
           element={
             <RequireSignedOut>
-              <ForgotPlaceholder />
+              <ForgotScreen />
             </RequireSignedOut>
           }
         />
         <Route
           path="/reset"
-          element={
-            <RequireSignedOut>
-              <ResetPlaceholder />
-            </RequireSignedOut>
-          }
+          element={<ResetScreen />}
         />
         <Route
           path="/"

@@ -10,6 +10,7 @@ import { readFileSync, existsSync } from 'node:fs';
 function logCandidates(): string[] {
   if (process.env.ORDERS_API_LOG !== undefined) return [process.env.ORDERS_API_LOG];
   return [
+    'D:/Projects/Orders/dev-api-run5.log',
     'D:/Projects/Orders/dev-api-run4.log',
     'D:/Projects/Orders/dev-api-run3.log',
     'D:/Projects/Orders/dev-api-run2.log',
@@ -21,6 +22,16 @@ function logCandidates(): string[] {
  * returns the raw link (API base URL + token). */
 export async function waitForVerificationLink(
   email: string,
+  timeoutMs = 10_000,
+): Promise<string> {
+  return waitForMailLink(email, 'verify-email', timeoutMs);
+}
+
+/** Waits until the log contains an emailed link of the given kind (its URL
+ * path segment, e.g. 'verify-email' | 'reset-password') for the email. */
+export async function waitForMailLink(
+  email: string,
+  kind: 'verify-email' | 'reset-password',
   timeoutMs = 10_000,
 ): Promise<string> {
   const deadline = Date.now() + timeoutMs;
@@ -38,18 +49,18 @@ export async function waitForVerificationLink(
           if (!line.includes(email)) continue;
           if (!line.includes('mail.sent_via_console_transport')) continue;
           const match = /"link":"([^"]+)"/.exec(line);
-          if (match?.[1] !== undefined && match[1].includes('token=')) {
+          if (match?.[1] !== undefined && match[1].includes(`/${kind}?token=`)) {
             return match[1];
           }
         }
-        lastError = `log has no verification line for ${email}`;
+        lastError = `log has no ${kind} line for ${email}`;
       } catch (error: unknown) {
         lastError = `read failed: ${String(error)}`;
       }
     }
     await new Promise((resolve) => setTimeout(resolve, 250));
   }
-  throw new Error(`verification link not found for ${email}: ${lastError}`);
+  throw new Error(`link not found for ${email}: ${lastError}`);
 }
 
 /** Extracts just the token from an emailed link. */

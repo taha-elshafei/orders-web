@@ -33,6 +33,33 @@ export type SessionValue = {
 
 const SessionContext = createContext<SessionValue | null>(null);
 
+/**
+ * Marks a tab that HAS signed in during its lifetime (a boolean in
+ * sessionStorage — never a token, SC-005). It survives in-tab reloads but
+ * dies with the browser, so a first-time visitor never sees the
+ * "session ended" notice while a revoked session's tab does (FR-014).
+ */
+const WAS_SIGNED_IN_KEY = 'orders.wasSignedIn';
+
+function markTabSignedIn(): void {
+  try {
+    sessionStorage.setItem(WAS_SIGNED_IN_KEY, '1');
+  } catch {
+    // Storage unavailable (private mode) — the notice path is skipped, the
+    // user is still returned to sign-in safely.
+  }
+}
+
+function consumeTabSignedInFlag(): boolean {
+  try {
+    const wasSignedIn = sessionStorage.getItem(WAS_SIGNED_IN_KEY) === '1';
+    sessionStorage.removeItem(WAS_SIGNED_IN_KEY);
+    return wasSignedIn;
+  } catch {
+    return false;
+  }
+}
+
 export const SIGN_OUT_NOTICE: SessionNotice = {
   kind: 'info',
   message: 'You have signed out.',
@@ -49,6 +76,7 @@ export function SessionProvider({ children }: { children: ReactNode }): JSX.Elem
   const [notice, setNotice] = useState<SessionNotice | null>(null);
 
   const signIn = useCallback((signedIn: PublicUser): void => {
+    markTabSignedIn();
     setUser(signedIn);
     setStatus('signed-in');
   }, []);
@@ -92,7 +120,16 @@ export function SessionProvider({ children }: { children: ReactNode }): JSX.Elem
         const { user: restored } = await authApi.me();
         if (!cancelled) signIn(restored);
       } catch {
-        if (!cancelled) setStatus('signed-out'); // normal signed-out boot
+        if (cancelled) return;
+        // A tab that WAS signed in and now boots into a dead session gets the
+        // "session ended" path (FR-014 — e.g. sessions revoked by a password
+        // reset elsewhere). A first-time visitor gets the normal signed-out
+        // boot with NO notice (the T011 contract — indistinguishable states).
+        if (consumeTabSignedInFlag()) {
+          sessionEndedRef.current();
+        } else {
+          setStatus('signed-out');
+        }
       }
     };
     void bootstrap();

@@ -101,6 +101,16 @@ export async function deleteSeedUsers(emailPrefix: string): Promise<void> {
   });
   await client.connect();
   try {
+    // Children reference users — clear them first (S3.5 signs the seeded
+    // account in, creating live session + token rows).
+    await client.query(
+      `DELETE FROM sessions WHERE user_id IN (SELECT id FROM users WHERE email LIKE $1)`,
+      [`${emailPrefix}%`],
+    );
+    await client.query(
+      `DELETE FROM auth_tokens WHERE user_id IN (SELECT id FROM users WHERE email LIKE $1)`,
+      [`${emailPrefix}%`],
+    );
     await client.query('DELETE FROM users WHERE email LIKE $1', [`${emailPrefix}%`]);
   } finally {
     await client.end();

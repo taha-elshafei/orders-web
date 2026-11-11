@@ -241,13 +241,13 @@ OLD one rejected; reused link → already-used.
 
 ### Tests for User Story 4 (write FIRST, ensure they FAIL)
 
-- [ ] T027 [P] [US4] Component tests `src/features/auth/screens/forgot-screen.test.tsx`
+- [x] T027 [P] [US4] Component tests `src/features/auth/screens/forgot-screen.test.tsx`
       + `reset-screen.test.tsx`: forgot — identical neutral confirmation for
       registered vs unregistered emails (assert same rendered text both
       times); reset — missing/empty token → invalid without request,
       password policy messages, success → "sign in with your new password"
       action, TOKEN_ALREADY_USED / TOKEN_INVALID_OR_EXPIRED states
-- [ ] T028 [P] [US4] E2E `e2e/password-recovery.spec.ts` (quickstart S3):
+- [x] T028 [P] [US4] E2E `e2e/password-recovery.spec.ts` (quickstart S3):
       neutral-compare both email cases, reset via console-mail link, new
       password in + old out, link reuse → already used, a session that was
       signed in BEFORE the reset is sent to sign-in with the "session
@@ -255,10 +255,10 @@ OLD one rejected; reused link → already-used.
 
 ### Implementation for User Story 4
 
-- [ ] T029 [US4] Implement `src/features/auth/screens/forgot-screen.tsx` +
+- [x] T029 [US4] Implement `src/features/auth/screens/forgot-screen.tsx` +
       css (FR-007: always-sent neutral confirmation) — reachable from the
       login screen entry added in T016
-- [ ] T030 [US4] Implement `src/features/auth/screens/reset-screen.tsx` +
+- [x] T030 [US4] Implement `src/features/auth/screens/reset-screen.tsx` +
       css (FR-008: `?token=`, policy-guided new password, single-use link
       states) and wire `/forgot` + `/reset` routes in `src/app/routes.tsx`
 

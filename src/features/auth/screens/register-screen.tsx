@@ -11,11 +11,9 @@ import { Link } from 'react-router';
 import { ApiError } from '../../../lib/api-error.js';
 import { fieldErrorsFromApi, useMiniForm, type FieldErrors } from '../../../lib/form.js';
 import * as authApi from '../api/auth-api.js';
+import { passwordRuleViolations } from './password-rules.js';
 import './register-screen.css';
 
-/** The API's register policy (users.dto.ts), mirrored verbatim — PASSWORD
- * min length is 8 per the API's config default (PASSWORD_MIN_LENGTH=8). */
-const PASSWORD_MIN_LENGTH = 8;
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export function validateRegistration(values: {
@@ -28,16 +26,7 @@ export function validateRegistration(values: {
   if (!EMAIL_PATTERN.test(values.email.trim())) {
     errors.email = ['Enter a valid email address.'];
   }
-  const passwordRules: string[] = [];
-  if (values.password.length < PASSWORD_MIN_LENGTH) {
-    passwordRules.push(`Password must be at least ${PASSWORD_MIN_LENGTH} characters long.`);
-  }
-  if (!/[a-zA-Z]/.test(values.password)) {
-    passwordRules.push('Password must contain at least one letter.');
-  }
-  if (!/[0-9]/.test(values.password)) {
-    passwordRules.push('Password must contain at least one digit.');
-  }
+  const passwordRules = passwordRuleViolations(values.password);
   if (passwordRules.length > 0) errors.password = passwordRules;
   return errors;
 }
