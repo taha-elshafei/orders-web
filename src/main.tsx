@@ -1,6 +1,8 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-import App from './App.js';
+import { BrowserRouter } from 'react-router';
+import { AppRoutes } from './app/routes.js';
+import { SessionProvider } from './features/auth/session/session-context.js';
 import './styles/global.css';
 
 const container = document.getElementById('root');
@@ -8,6 +10,10 @@ if (!container) throw new Error('#root container missing from index.html');
 
 createRoot(container).render(
   <StrictMode>
-    <App />
+    <BrowserRouter>
+      <SessionProvider>
+        <AppRoutes />
+      </SessionProvider>
+    </BrowserRouter>
   </StrictMode>,
 );

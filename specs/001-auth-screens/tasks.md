@@ -68,22 +68,22 @@ session context, router + guards (per plan.md Project Structure)
 
 **⚠ CRITICAL**: No user story work can begin until this phase is complete
 
-- [ ] T007 [P] Implement `src/lib/api-error.ts` per data-model.md: `ApiError`
+- [x] T007 [P] Implement `src/lib/api-error.ts` per data-model.md: `ApiError`
       { code, message, details[{field,message}], correlationId, kind:
       'api'|'network'|'rate-limited' } + envelope parser (non-JSON / no
       envelope → generic api error) — with colocated unit test
       `src/lib/api-error.test.ts` written FIRST and failing
-- [ ] T008 [P] Implement `src/lib/http.ts` per contracts/api-client.md general
+- [x] T008 [P] Implement `src/lib/http.ts` per contracts/api-client.md general
       rules: typed fetch wrapper — base URL from `import.meta.env.VITE_API_URL`,
       `credentials: 'include'` on EVERY call, 10s AbortController timeout →
       network-failure kind, JSON in/out, `x-correlation-id` captured into
       ApiError, pluggable `onSessionExpired` callback (R9 choke point) — with
       `src/lib/http.test.ts` written FIRST (stubbed global fetch)
-- [ ] T009 [P] Implement `src/lib/form.ts`: minimal form helper — controlled
+- [x] T009 [P] Implement `src/lib/form.ts`: minimal form helper — controlled
       values, submit-once lock (FR-011), per-field error slots, merge of
       server `details` into field errors (FR-015) — with
       `src/lib/form.test.tsx` written FIRST
-- [ ] T010 [P] Implement `src/features/auth/api/auth-api.ts`: the 8 calls of
+- [x] T010 [P] Implement `src/features/auth/api/auth-api.ts`: the 8 calls of
       contracts/api-client.md (register, verifyEmail, resendVerification,
       login, refresh, logout, forgotPassword, resetPassword) + module-level
       in-memory access token (get/set/clear — NEVER exported to storage) +
@@ -91,19 +91,19 @@ session context, router + guards (per plan.md Project Structure)
       AUTH_TOKEN_INVALID / AUTH_TOKEN_REQUIRED → invoke onSessionExpired.
       `refresh` sends an EMPTY body (cookie-only). `login` ignores the body's
       refreshToken field. With `auth-api.test.ts` written FIRST (stub http)
-- [ ] T011 Implement `src/features/auth/session/session-context.tsx` per
+- [x] T011 Implement `src/features/auth/session/session-context.tsx` per
       data-model.md Session entity: status 'loading'|'signed-out'|'signed-in',
       user (public shape), one-shot notice; boot = silent cookie-only refresh
       (loading → signed-in or signed-out); `signIn(user)` after login;
       `signOut()` calls api logout → clears token → signed-out + notice;
       `sessionEnded()` sets the "session ended" notice — with
       `session-context.test.tsx` written FIRST
-- [ ] T012 Implement `src/app/routes.tsx` + `src/app/session-guard.tsx` +
+- [x] T012 Implement `src/app/routes.tsx` + `src/app/session-guard.tsx` +
       `src/app/app-shell.tsx`: route table (`/login`, `/register`, `/verify`,
       `/forgot`, `/reset` public; `/` signed-in-only placeholder) with FR-009
       redirects BOTH ways (RequireSignedIn → /login, RequireSignedOut → /),
       minimal shell chrome — with `session-guard.test.tsx` written FIRST
-- [ ] T013 Wire `src/main.tsx` bootstrap (Router + SessionProvider + global
+- [x] T013 Wire `src/main.tsx` bootstrap (Router + SessionProvider + global
       css + shell) so the app boots: signed-out → redirect to /login
       placeholder screen; `npm run lint` + `npm run typecheck` + `npm test`
       all green

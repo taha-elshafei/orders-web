@@ -55,6 +55,9 @@ in `../data-model.md`. Unknown codes fall back to the generic retry state.
 
 ## Out of scope for this feature
 
-No other endpoints are called. `GET /api/users/me` is NOT used in v1 (the
-login/refresh responses already carry the user); adopting it later is an
-additive change to `auth-api.ts` only.
+Nothing else is called in v1 **except** `GET /api/users/me` after a
+successful boot refresh: the API's refresh response carries the new token
+pair but NOT the user, so the session context needs one `me()` call to
+restore who is signed in (see data-model.md boot transition). This is the
+additive change the original contract note anticipated — it affects
+`auth-api.ts` only.
