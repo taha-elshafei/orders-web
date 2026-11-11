@@ -89,6 +89,28 @@ export async function seedUsers(users: SeedUser[]): Promise<void> {
   }
 }
 
+/** Revokes every live session for the email prefix (server-side kill —
+ * used to simulate a revoked session for the FR-014 E2E path). */
+export async function revokeSessions(emailPrefix: string): Promise<void> {
+  const env = readOrdersEnv();
+  const client = new (pg.Client as new (config: object) => Client)({
+    host: env.DB_HOST,
+    port: Number(env.DB_PORT),
+    user: env.DB_USER,
+    password: env.DB_PASSWORD,
+    database: env.DB_NAME,
+  });
+  await client.connect();
+  try {
+    await client.query(
+      `DELETE FROM sessions WHERE user_id IN (SELECT id FROM users WHERE email LIKE $1)`,
+      [`${emailPrefix}%`],
+    );
+  } finally {
+    await client.end();
+  }
+}
+
 /** Deletes every seeded row by email prefix (sessions cascade via user id). */
 export async function deleteSeedUsers(emailPrefix: string): Promise<void> {
   const env = readOrdersEnv();

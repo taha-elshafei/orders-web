@@ -60,6 +60,16 @@ function consumeTabSignedInFlag(): boolean {
   }
 }
 
+/** An EXPLICIT sign-out also ends the tab's was-signed-in lifetime: a later
+ * reload must boot cleanly, not resurrect the "session ended" message. */
+function forgetTabSignedIn(): void {
+  try {
+    sessionStorage.removeItem(WAS_SIGNED_IN_KEY);
+  } catch {
+    // Storage unavailable — nothing to forget.
+  }
+}
+
 export const SIGN_OUT_NOTICE: SessionNotice = {
   kind: 'info',
   message: 'You have signed out.',
@@ -96,6 +106,7 @@ export function SessionProvider({ children }: { children: ReactNode }): JSX.Elem
       // session expires on its own. Surfaced, not silent (constitution VI).
       console.warn('logout call failed — local session cleared anyway', error);
     }
+    forgetTabSignedIn();
     authApi.clearAccessToken();
     setUser(null);
     setStatus('signed-out');

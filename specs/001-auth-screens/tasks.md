@@ -278,7 +278,7 @@ signed out; a second browser's session survives.
 
 ### Tests for User Story 5 (write FIRST, ensure they FAIL)
 
-- [ ] T031 [P] [US5] E2E `e2e/session-lifecycle.spec.ts` (quickstart S4):
+- [x] T031 [P] [US5] E2E `e2e/session-lifecycle.spec.ts` (quickstart S4):
       sign out → sign-in screen; reload → still signed out; two browser
       contexts: sign out on one → other stays signed in (FR-003 device-only);
       deep-link guards both directions (signed-out → protected route →
@@ -288,7 +288,7 @@ signed out; a second browser's session survives.
 
 ### Implementation for User Story 5
 
-- [ ] T032 [US5] Implement the sign-out control in
+- [x] T032 [US5] Implement the sign-out control in
       `src/features/auth/screens/home-screen.tsx` (calls session signOut →
       api logout → signed-out notice → redirect to /login, FR-003) — the
       R9 choke point itself is already in T008/T010; this makes it visible

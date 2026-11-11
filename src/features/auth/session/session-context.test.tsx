@@ -143,6 +143,26 @@ describe('boot with a previously signed-in tab (FR-014 via reset revocation)', (
     await waitFor(() => expect(screen.getByText('status=signed-out')).toBeInTheDocument());
     expect(screen.getByText('notice=-')).toBeInTheDocument();
   });
+
+  it('clears the tab flag on an EXPLICIT sign-out — a later reload boots cleanly (no notice)', async () => {
+    mockedRefresh.mockResolvedValue(undefined);
+    mockedMe.mockResolvedValue({ user });
+    mockedLogout.mockResolvedValue(undefined);
+    renderProbe();
+    await waitFor(() => expect(screen.getByText('status=signed-in')).toBeInTheDocument());
+
+    // The user signs out themselves (the flag's lifetime ends with it).
+    await userEvent.click(screen.getByRole('button', { name: 'signout' }));
+    await waitFor(() => expect(screen.getByText('status=signed-out')).toBeInTheDocument());
+    expect(screen.getByText('notice=info')).toBeInTheDocument();
+    cleanup();
+
+    // The reload must NOT resurrect the "session ended" message.
+    mockedRefresh.mockRejectedValue(new Error('no session'));
+    renderProbe();
+    await waitFor(() => expect(screen.getByText('status=signed-out')).toBeInTheDocument());
+    expect(screen.getByText('notice=-')).toBeInTheDocument();
+  });
 });
 
 describe('sessionEnded (FR-014)', () => {
