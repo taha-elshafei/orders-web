@@ -12,7 +12,6 @@ import { ApiError } from '../../../lib/api-error.js';
 import { fieldErrorsFromApi, useMiniForm, type FieldErrors } from '../../../lib/form.js';
 import * as authApi from '../api/auth-api.js';
 import { passwordRuleViolations } from './password-rules.js';
-import './register-screen.css';
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 

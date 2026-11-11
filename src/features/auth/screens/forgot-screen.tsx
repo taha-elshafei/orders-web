@@ -9,7 +9,6 @@ import { Link } from 'react-router';
 import { ApiError } from '../../../lib/api-error.js';
 import { fieldErrorsFromApi, useMiniForm } from '../../../lib/form.js';
 import * as authApi from '../api/auth-api.js';
-import './forgot-screen.css';
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const NEUTRAL_CONFIRMATION =

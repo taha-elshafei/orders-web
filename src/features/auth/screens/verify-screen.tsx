@@ -10,7 +10,6 @@ import type { JSX } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { ApiError } from '../../../lib/api-error.js';
 import * as authApi from '../api/auth-api.js';
-import './verify-screen.css';
 
 type Outcome =
   | { state: 'verifying' }

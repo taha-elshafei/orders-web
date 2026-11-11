@@ -10,7 +10,6 @@ import { ApiError } from '../../../lib/api-error.js';
 import { fieldErrorsFromApi, useMiniForm } from '../../../lib/form.js';
 import * as authApi from '../api/auth-api.js';
 import { useSession } from '../session/session-context.js';
-import './login-screen.css';
 
 type Banner = { message: string; correlationId: string | null };
 

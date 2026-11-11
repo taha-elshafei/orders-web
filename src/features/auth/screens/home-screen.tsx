@@ -6,7 +6,6 @@
  */
 import type { JSX } from 'react';
 import { useSession } from '../session/session-context.js';
-import './home-screen.css';
 
 export function HomeScreen(): JSX.Element {
   const session = useSession();

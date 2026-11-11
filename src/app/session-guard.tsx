@@ -29,9 +29,11 @@ function Loading(): JSX.Element {
 /** Layout route — minimal chrome around every screen (app-shell.tsx role). */
 export function AppShell(): JSX.Element {
   return (
-    <div>
-      <header>
-        <strong>Orders</strong>
+    <div className="min-h-dvh">
+      <header className="border-b border-line bg-surface">
+        <div className="mx-auto flex h-14 max-w-5xl items-center px-4">
+          <strong className="text-lg font-bold text-primary">Orders</strong>
+        </div>
       </header>
       <main>
         <Outlet />

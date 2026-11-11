@@ -12,7 +12,6 @@ import { ApiError } from '../../../lib/api-error.js';
 import { fieldErrorsFromApi, useMiniForm } from '../../../lib/form.js';
 import * as authApi from '../api/auth-api.js';
 import { passwordRuleViolations } from './password-rules.js';
-import './reset-screen.css';
 
 type Banner = { message: string; correlationId: string | null };
 

@@ -1,35 +1,24 @@
 /*
- * Global stylesheet + design tokens (T005). Plain CSS per constitution VII;
- * per-screen styles land as CSS modules next to each screen (Phase 3+).
+ * Global stylesheet + design tokens (T005). Tailwind v4 (CSS-first): the
+ * palette lives in `@theme`, which BOTH generates the same CSS custom
+ * properties the original tokens used AND powers utilities like
+ * `bg-primary` / `text-danger`. The shared auth-screen classes live in one
+ * `components` layer here — the per-screen CSS files are gone.
  */
-:root {
-  /* Palette */
+@import 'tailwindcss';
+
+@theme {
   --color-bg: #f6f7f9;
   --color-surface: #ffffff;
-  --color-text: #1a1d21;
-  --color-text-muted: #5c6470;
+  --color-ink: #1a1d21;
+  --color-muted: #5c6470;
   --color-primary: #e23744; /* Orders brand-ish red */
   --color-primary-hover: #c92b38;
   --color-danger: #b3261e;
   --color-success: #1b7f4d;
-  --color-border: #d9dde3;
+  --color-line: #d9dde3;
 
-  /* Shape & type */
-  --radius: 8px;
-  --shadow: 0 1px 3px rgb(26 29 33 / 0.1);
-  --font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  --font-size-sm: 0.875rem;
-  --font-size-md: 1rem;
-  --font-size-lg: 1.25rem;
-  --font-size-xl: 1.75rem;
-
-  /* Spacing */
-  --space-1: 4px;
-  --space-2: 8px;
-  --space-3: 16px;
-  --space-4: 24px;
-  --space-5: 32px;
-  --space-6: 48px;
+  --shadow-card: 0 1px 3px rgb(26 29 33 / 0.1);
 }
 
 * {
@@ -38,9 +27,79 @@
 
 body {
   margin: 0;
-  font-family: var(--font-family);
-  font-size: var(--font-size-md);
-  color: var(--color-text);
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  color: var(--color-ink);
   background: var(--color-bg);
   -webkit-font-smoothing: antialiased;
+}
+
+@layer components {
+  /* Centered card column every auth screen renders into. */
+  .auth-screen {
+    @apply mx-auto flex min-h-[72dvh] w-full max-w-sm flex-col justify-center px-4 py-10;
+  }
+
+  .auth-screen h1 {
+    @apply text-xl font-bold;
+  }
+
+  .auth-screen p {
+    @apply mt-3 text-sm;
+  }
+
+  .auth-screen a {
+    @apply font-medium text-primary underline-offset-2 hover:underline;
+  }
+
+  .auth-field {
+    @apply mt-4;
+  }
+
+  .auth-field label {
+    @apply mb-1 block text-sm font-semibold;
+  }
+
+  .auth-field input {
+    @apply w-full rounded-md border border-line bg-white px-3 py-2 text-base outline-none focus:border-primary focus:ring-2 focus:ring-primary/20;
+  }
+
+  .auth-field-error {
+    @apply mt-1 text-sm text-danger;
+  }
+
+  .auth-banner {
+    @apply mt-4 rounded-md border border-danger/30 bg-danger/10 px-3 py-2 text-sm text-danger;
+  }
+
+  .auth-notice {
+    @apply mt-4 rounded-md border border-sky-200 bg-sky-50 px-3 py-2 text-sm text-sky-800;
+  }
+
+  .auth-correlation {
+    @apply mt-1 text-xs text-muted;
+  }
+
+  .auth-screen button {
+    @apply mt-4 cursor-pointer rounded-md bg-primary px-4 py-2.5 text-base font-semibold text-white transition-colors hover:bg-primary-hover focus:outline-2 focus:outline-offset-2 focus:outline-primary disabled:cursor-default disabled:opacity-60;
+  }
+
+  .verify-resend {
+    @apply mt-6 border-t border-line pt-6;
+  }
+
+  .home-screen {
+    @apply mx-auto w-full max-w-2xl px-4 py-10;
+  }
+
+  .home-screen h1 {
+    @apply text-2xl font-bold;
+  }
+
+  .home-screen p {
+    @apply mt-1 text-sm text-muted;
+  }
+
+  .home-screen button {
+    @apply mt-6 cursor-pointer rounded-md border border-line bg-white px-4 py-2 text-sm font-semibold text-ink transition-colors hover:border-danger hover:text-danger focus:outline-2 focus:outline-offset-2 focus:outline-primary disabled:cursor-default disabled:opacity-60;
+  }
 }
