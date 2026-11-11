@@ -1,0 +1,46 @@
+/*
+ * Global stylesheet + design tokens (T005). Plain CSS per constitution VII;
+ * per-screen styles land as CSS modules next to each screen (Phase 3+).
+ */
+:root {
+  /* Palette */
+  --color-bg: #f6f7f9;
+  --color-surface: #ffffff;
+  --color-text: #1a1d21;
+  --color-text-muted: #5c6470;
+  --color-primary: #e23744; /* Orders brand-ish red */
+  --color-primary-hover: #c92b38;
+  --color-danger: #b3261e;
+  --color-success: #1b7f4d;
+  --color-border: #d9dde3;
+
+  /* Shape & type */
+  --radius: 8px;
+  --shadow: 0 1px 3px rgb(26 29 33 / 0.1);
+  --font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-size-sm: 0.875rem;
+  --font-size-md: 1rem;
+  --font-size-lg: 1.25rem;
+  --font-size-xl: 1.75rem;
+
+  /* Spacing */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 16px;
+  --space-4: 24px;
+  --space-5: 32px;
+  --space-6: 48px;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: var(--font-family);
+  font-size: var(--font-size-md);
+  color: var(--color-text);
+  background: var(--color-bg);
+  -webkit-font-smoothing: antialiased;
+}

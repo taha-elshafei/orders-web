@@ -1,0 +1,1 @@
+{"root":["./src/app.tsx","./src/main.tsx","./e2e/smoke.spec.ts","./tests/setup.ts","./scripts/mark-tasks.ts","./vite.config.ts","./vitest.config.ts","./playwright.config.ts","./eslint.config.js"],"version":"5.9.3"}

@@ -36,24 +36,24 @@ Single SPA project (per plan.md): `src/` at repository root, tests colocated
 
 **Purpose**: Project initialization and toolchain per plan.md Technical Context
 
-- [ ] T001 Scaffold the Vite + React + TypeScript app: `package.json`,
+- [x] T001 Scaffold the Vite + React + TypeScript app: `package.json`,
       `vite.config.ts`, `tsconfig.json` (strict per constitution), `index.html`,
       placeholder `src/main.tsx` — deps: react, react-dom, react-router;
       dev-deps: vite, @vitejs/plugin-react, typescript
-- [ ] T002 [P] Configure ESLint flat config (typescript-eslint, type-checked)
+- [x] T002 [P] Configure ESLint flat config (typescript-eslint, type-checked)
       + npm scripts: `dev`, `build`, `lint`, `typecheck`, `test`, `e2e`
-- [ ] T003 [P] Configure Vitest: `vitest.config.ts` (jsdom environment,
+- [x] T003 [P] Configure Vitest: `vitest.config.ts` (jsdom environment,
       globals, setup file) + dev-deps vitest, jsdom,
       @testing-library/react, @testing-library/user-event,
       @testing-library/jest-dom
-- [ ] T004 [P] Configure Playwright: `playwright.config.ts` (chromium,
+- [x] T004 [P] Configure Playwright: `playwright.config.ts` (chromium,
       `http://localhost:5173`), `e2e/` directory, dev-deps @playwright/test —
       config documents that E2E needs BOTH dev servers (Orders API :3000 +
       Vite :5173) per quickstart.md
-- [ ] T005 [P] Create `src/styles/global.css` (design tokens as CSS custom
+- [x] T005 [P] Create `src/styles/global.css` (design tokens as CSS custom
       properties + minimal reset), `.env.example` (`VITE_API_URL=http://localhost:3000`),
       `.gitignore` (node_modules, dist, .env, test-results, playwright-report)
-- [ ] T006 [P] Create `scripts/mark-tasks.ts` (tsx): marks task IDs done in
+- [x] T006 [P] Create `scripts/mark-tasks.ts` (tsx): marks task IDs done in
       `specs/001-auth-screens/tasks.md` (`npx tsx scripts/mark-tasks.ts T001 …`)
 
 **Checkpoint**: `npm run dev` boots a placeholder page; lint/typecheck/test/e2e
