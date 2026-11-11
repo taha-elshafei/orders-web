@@ -23,7 +23,11 @@ export function RequireSignedOut({ children }: { children: ReactNode }): JSX.Ele
 }
 
 function Loading(): JSX.Element {
-  return <p data-testid="session-loading">Loading…</p>;
+  return (
+    <p data-testid="session-loading" role="status">
+      Loading…
+    </p>
+  );
 }
 
 /** Layout route — minimal chrome around every screen (app-shell.tsx role). */

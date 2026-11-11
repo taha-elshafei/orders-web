@@ -1,0 +1,122 @@
+# CI (T034) — red pipeline = not done (constitution Development Workflow).
+# Job 1: lint + typecheck + build + unit tests (no external services).
+# Job 2: full Playwright E2E against the REAL Orders API — the API repo is
+# checked out as a sibling path (same layout as local dev: ../Orders),
+# migrations are applied to a fresh PostgreSQL database, the API runs on
+# :3000, then the journeys run against it on :5173.
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+
+env:
+  ORDERS_API_REPO: ${{ vars.ORDERS_API_REPO || 'orders/orders-api' }}
+  ORDERS_API_REF: ${{ vars.ORDERS_API_REF || 'main' }}
+
+jobs:
+  quality:
+    name: Lint, typecheck, build, unit tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm run build
+      - run: npm test
+
+  e2e:
+    name: Playwright E2E (real Orders API)
+    runs-on: ubuntu-latest
+    needs: quality
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: orders
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      # The API reads its configuration from .env in the Orders repo — the
+      # keys mirror the API repo's .env.example (CI-only throwaway values;
+      # the generic rate limit is raised like local dev so Playwright's
+      # multiple journeys never trip 429s).
+      ORDERS_API_ENV: |
+        PORT=3000
+        NODE_ENV=development
+        DB_CLIENT=pg
+        DB_HOST=127.0.0.1
+        DB_PORT=5432
+        DB_USER=postgres
+        DB_PASSWORD=postgres
+        DB_NAME=orders
+        JWT_SECRET=ci-only-not-a-secret-ci-only-not-a-secret
+        ACCESS_TOKEN_TTL=15m
+        REFRESH_TOKEN_TTL=7d
+        MAIL_TRANSPORT=console
+        RATE_GENERIC_MAX=100
+        CORS_ORIGINS=http://localhost:5173
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ env.ORDERS_API_REPO }}
+          ref: ${{ env.ORDERS_API_REF }}
+          # The API lives beside this repo locally too — keep that layout.
+          path: orders-api
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            orders-api/package-lock.json
+      - name: Write API .env
+        run: |
+          printf '%s\n' "$ORDERS_API_ENV" > orders-api/.env
+      - name: Install dependencies (both repos)
+        run: |
+          npm ci
+          npm ci --prefix orders-api
+      - name: Apply API migrations to the fresh database
+        run: npm run migrate --prefix orders-api
+      - name: Start the Orders API (:3000)
+        run: |
+          nohup npm run dev --prefix orders-api > /tmp/orders-api.log 2>&1 &
+          # The E2E helpers read the console-mail links and the repo env
+          # through these two variables (path-free local overrides).
+          echo "ORDERS_API_LOG=/tmp/orders-api.log" >> "$GITHUB_ENV"
+          echo "ORDERS_REPO=$GITHUB_WORKSPACE/orders-api" >> "$GITHUB_ENV"
+      - name: Wait for the API
+        run: |
+          for i in $(seq 1 30); do
+            if curl -fsS http://localhost:3000/api/health > /dev/null; then
+              exit 0
+            fi
+            sleep 1
+          done
+          echo "API did not come up" && exit 1
+      - name: Run Playwright journeys
+        run: npx playwright install --with-deps chromium && npx playwright test
+      - name: Upload artifacts on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 7

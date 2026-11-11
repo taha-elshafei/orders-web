@@ -1,16 +1,10 @@
 <!--
 SYNC IMPACT REPORT
-Version change: (none — initial ratification) → 1.0.0
-Added sections: all (initial document)
-  - 8 core principles adapted from the sibling Orders API constitution for a
-    frontend SPA (server-source-of-truth, feature-modular SPA, minimal auth
-    surface, test-first, real integrations, every-failure-has-a-path,
-    YAGNI, honest accessible UI)
-  - Technology Constraints (React 19 + Vite 7 + TS strict fixed at plan time)
-  - Development Workflow (SDD + CI gate)
-  - Governance
+Version change: 1.0.0 → 1.1.0
+Amended: Technology Constraints — Styling: Tailwind v4 adopted (user-approved
+  during 001-auth-screens Phase 8; supersedes the plain-CSS decision recorded
+  in research R6 at plan time). No component library added.
 Removed sections: (none)
-Follow-up TODOs: (none)
 -->
 # OrdersWeb Constitution
 
@@ -109,8 +103,9 @@ afterthoughts.
   access token, per Principle III.
 - **State**: a single session context; no global state-management library
   until a spec demands one.
-- **Styling**: plain CSS with design tokens (CSS custom properties) + CSS
-  modules per screen; no UI framework until a spec demands one.
+- **Styling**: Tailwind v4 (Vite plugin, CSS-first `@theme` tokens) — adopted
+  by user-approved amendment v1.1.0 (was: plain CSS + CSS modules, deferred
+  in research R6). No component library until a spec demands one.
 - **Testing**: Vitest + React Testing Library (component/unit) and Playwright
   against the real API (E2E), per Principles IV–V.
 - **CI/CD**: a pipeline (GitHub Actions or equivalent) is part of the
@@ -150,4 +145,4 @@ afterthoughts.
 - Use the feature's spec/plan/tasks documents for runtime development
   guidance.
 
-**Version**: 1.0.0 | **Ratified**: 2026-11-11 | **Last Amended**: 2026-11-11
+**Version**: 1.1.0 | **Ratified**: 2026-11-11 | **Last Amended**: 2026-11-11

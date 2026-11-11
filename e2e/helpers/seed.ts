@@ -17,7 +17,7 @@ const scrypt = promisify(scryptCallback) as (
   keylen: number,
 ) => Promise<Buffer>;
 
-const ORDERS_REPO = 'D:/Projects/Orders';
+const ORDERS_REPO = process.env.ORDERS_REPO ?? 'D:/Projects/Orders';
 
 // `pg` comes from the API repo's dependencies — loaded here only as an E2E
 // test seam, never shipped in the client bundle.

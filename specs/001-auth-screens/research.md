@@ -95,16 +95,22 @@ validation failure replaces/augments them verbatim (FR-015).
 
 ## R6. Styling
 
-**Decision**: Plain CSS — one global stylesheet with design tokens (CSS
-custom properties) + colocated CSS modules per screen. No component library.
+**Decision**: **UPDATED (Phase 8, user-approved amendment)** — Tailwind v4 via
+`@tailwindcss/vite` (CSS-first: design tokens in `@theme`, shared auth-screen
+classes in one `@layer components` block in `global.css`). The original
+plain-CSS + colocated-per-screen-files approach was replaced at the user's
+request; the tokens keep the same names, the shared classes replace the
+previously duplicated `.auth-*` rules, and the constitution's Styling
+constraint was amended to 1.1.0.
 
-**Rationale**: Six functional screens; the spec's success criteria are about
-clarity and task completion, not visual design. CSS modules keep isolation
-without tooling. A design system is a later, separate decision.
+**Rationale (original)**: Six functional screens; the spec's success criteria
+are about clarity and task completion, not visual design. Tailwind was
+deferred — it is now adopted because the user explicitly wants it; the
+migration kept every `data-testid` and class name the tests rely on (78 unit
++ 15 E2E stayed green).
 
-**Alternatives considered**: *Tailwind* (viable, deferred — adds build config
-and a class vocabulary before any design direction exists), *MUI/Ant* —
-rejected: heavyweight and visually opinionated.
+**Alternatives considered**: *Keep plain CSS* — viable but not what the user
+wants; *MUI/Ant* — rejected: heavyweight and visually opinionated.
 
 ## R7. Testing strategy
 

@@ -6,15 +6,17 @@
  */
 import { readFileSync, existsSync } from 'node:fs';
 
-/** Candidate log files, newest convention first (override via env). */
+/** Candidate log files, newest convention first (override via env — CI sets
+ * ORDERS_API_LOG to the API's stdout file; ORDERS_REPO relocates the repo). */
 function logCandidates(): string[] {
   if (process.env.ORDERS_API_LOG !== undefined) return [process.env.ORDERS_API_LOG];
+  const repo = process.env.ORDERS_REPO ?? 'D:/Projects/Orders';
   return [
-    'D:/Projects/Orders/dev-api-run5.log',
-    'D:/Projects/Orders/dev-api-run4.log',
-    'D:/Projects/Orders/dev-api-run3.log',
-    'D:/Projects/Orders/dev-api-run2.log',
-    'D:/Projects/Orders/dev-api.log',
+    `${repo}/dev-api-run5.log`,
+    `${repo}/dev-api-run4.log`,
+    `${repo}/dev-api-run3.log`,
+    `${repo}/dev-api-run2.log`,
+    `${repo}/dev-api.log`,
   ];
 }
 

@@ -302,27 +302,27 @@ signed out; a second browser's session survives.
 
 **Purpose**: Docs, CI, audits, final validation
 
-- [ ] T033 [P] Write `README.md`: what the app is, setup from quickstart.md,
+- [x] T033 [P] Write `README.md`: what the app is, setup from quickstart.md,
       scripts table, two-terminal dev workflow (API + web), spec links,
       constitution pointer
-- [ ] T034 Create `.github/workflows/ci.yml`: on push/PR — lint, typecheck,
+- [x] T034 Create `.github/workflows/ci.yml`: on push/PR — lint, typecheck,
       build, `npm test` (Vitest); E2E job checks out the Orders API repo as
       a second path, installs deps, applies migrations to a fresh test DB,
       starts the API (`ACCESS_TOKEN_TTL` default), then runs Playwright —
       red pipeline = not done (constitution Development Workflow)
-- [ ] T035 Security audit per SC-005: grep `src/` + `e2e/` for
+- [x] T035 Security audit per SC-005: grep `src/` + `e2e/` for
       localStorage/sessionStorage/document.cookie usage, password/token in
       console.log or rendered DOM; confirm auth-api never exports the token
       beyond the module boundary; record results in
       `specs/001-auth-screens/quickstart.md`
-- [ ] T036 Accessibility audit per Principle VIII: every form field has an
+- [x] T036 Accessibility audit per Principle VIII: every form field has an
       associated `<label>`, every state reachable by keyboard, buttons
       disabled during submit, error messages linked to fields
       (aria-describedby) — fix and note in quickstart.md
-- [ ] T037 Run quickstart.md S1–S5 manually against both dev servers and
+- [x] T037 Run quickstart.md S1–S5 manually against both dev servers and
       record results in `specs/001-auth-screens/quickstart.md` (like the
       Orders API T049 log)
-- [ ] T038 Final constitution check (v1.0.0 all 8 principles) + spec/plan/
+- [x] T038 Final constitution check (v1.0.0 all 8 principles) + spec/plan/
       tasks consistency review
 
 ---

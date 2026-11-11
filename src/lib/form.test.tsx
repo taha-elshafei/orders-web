@@ -12,7 +12,9 @@ function Probe({ action }: { action: () => Promise<void> }): JSX.Element {
     <form
       onSubmit={(event) => {
         event.preventDefault();
-        void form.submit(action);
+        // The helper propagates rejections to the caller (FR-010) — the
+        // screens catch and render them; the probe just discards.
+        void form.submit(action).catch(() => undefined);
       }}
     >
       <input
