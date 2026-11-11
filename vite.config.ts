@@ -8,5 +8,10 @@ export default defineConfig({
   plugins: [react()],
   server: {
     port: 5173,
+    watch: {
+      // Playwright writes trace/report files here mid-run; watching them
+      // crashes the dev server on Windows (EBUSY) — they are build artifacts.
+      ignored: ['**/playwright-report/**', '**/test-results/**'],
+    },
   },
 });

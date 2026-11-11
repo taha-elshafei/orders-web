@@ -38,10 +38,8 @@ describe('RequireSignedIn / RequireSignedOut (FR-009)', () => {
 
     renderAt('/');
 
-    await waitFor(() =>
-      expect(screen.getByTestId('placeholder-login')).toBeInTheDocument(),
-    );
-    expect(screen.queryByTestId('placeholder-home')).not.toBeInTheDocument();
+    await waitFor(() => expect(screen.getByRole('heading', { name: 'Sign in' })).toBeInTheDocument());
+    expect(screen.queryByTestId('home-name')).not.toBeInTheDocument();
   });
 
   it('redirects a signed-in user away from /login to /', async () => {
@@ -59,9 +57,9 @@ describe('RequireSignedIn / RequireSignedOut (FR-009)', () => {
     renderAt('/login');
 
     await waitFor(() =>
-      expect(screen.getByTestId('placeholder-home')).toBeInTheDocument(),
+      expect(screen.getByTestId('home-name')).toBeInTheDocument(),
     );
-    expect(screen.queryByTestId('placeholder-login')).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Sign in' })).not.toBeInTheDocument();
   });
 
   it('does not redirect while the session is still loading', async () => {
@@ -73,7 +71,7 @@ describe('RequireSignedIn / RequireSignedOut (FR-009)', () => {
 
     // Give the router a tick — no redirect may happen during loading.
     await new Promise((resolve) => setTimeout(resolve, 50));
-    expect(screen.queryByTestId('placeholder-login')).not.toBeInTheDocument();
-    expect(screen.queryByTestId('placeholder-home')).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Sign in' })).not.toBeInTheDocument();
+    expect(screen.queryByTestId('home-name')).not.toBeInTheDocument();
   });
 });

@@ -124,7 +124,7 @@ credentials → one neutral message (identical for unknown email).
 
 ### Tests for User Story 1 (write FIRST, ensure they FAIL)
 
-- [ ] T014 [P] [US1] Component tests `src/features/auth/screens/login-screen.test.tsx`:
+- [x] T014 [P] [US1] Component tests `src/features/auth/screens/login-screen.test.tsx`:
       neutral failure for wrong password (message must NOT hint email
       existence), disabled/progress state during submit + no double submit
       (one request, FR-011), rate-limited message on AUTH_RATE_LIMITED
@@ -132,7 +132,7 @@ credentials → one neutral message (identical for unknown email).
       AUTH_EMAIL_NOT_VERIFIED, disabled-account message on
       AUTH_ACCOUNT_DISABLED, server field errors rendered on the fields,
       network failure → retry state (FR-013)
-- [ ] T015 [P] [US1] E2E `e2e/login-failures.spec.ts` (quickstart S2): setup
+- [x] T015 [P] [US1] E2E `e2e/login-failures.spec.ts` (quickstart S2): setup
       registers+verifies accounts via direct API calls; asserts wrong
       password and unknown email produce BYTE-identical neutral messages,
       disabled account message, 6th-attempt lockout message; no
@@ -140,15 +140,15 @@ credentials → one neutral message (identical for unknown email).
 
 ### Implementation for User Story 1
 
-- [ ] T016 [US1] Implement `src/features/auth/screens/login-screen.tsx` +
+- [x] T016 [US1] Implement `src/features/auth/screens/login-screen.tsx` +
       `login-screen.css`: email+password form (lib/form), neutral
       invalid-credentials banner, verify-first state + resend entry
       (FR-006), forgot-password entry (FR-007), rate-limited +
       disabled-account + network states, all per data-model.md mapping
-- [ ] T017 [US1] Wire `/login` route in `src/app/routes.tsx` as
+- [x] T017 [US1] Wire `/login` route in `src/app/routes.tsx` as
       signed-out-only (guard redirects a signed-in user to `/`) — form-only
       page, no shell chrome beyond minimal
-- [ ] T018 [US1] Implement `src/features/auth/screens/home-screen.tsx` +
+- [x] T018 [US1] Implement `src/features/auth/screens/home-screen.tsx` +
       css: minimal signed-in landing per spec Assumptions — shows the
       signed-in user's name (from session context), proof of US1 success
 
