@@ -168,23 +168,23 @@ scenario 4). Duplicate email → clear message.
 
 ### Tests for User Story 2 (write FIRST, ensure they FAIL)
 
-- [ ] T019 [P] [US2] Component tests `src/features/auth/screens/register-screen.test.tsx`:
+- [x] T019 [P] [US2] Component tests `src/features/auth/screens/register-screen.test.tsx`:
       required fields, email format, password policy messages quoting the
       specific violated rule (min length, letter, digit), duplicate email
       banner (AUTH_EMAIL_ALREADY_USED) with link to sign-in, server
       VALIDATION_ERROR details rendered verbatim on fields (FR-015),
       submit-once lock
-- [ ] T020 [P] [US2] E2E `e2e/register-verify-login.spec.ts` — part 1 (S1
+- [x] T020 [P] [US2] E2E `e2e/register-verify-login.spec.ts` — part 1 (S1
       step 1): register via UI with a fresh email → "check your inbox" state;
       the journey file is completed in US3 (steps 2–6)
 
 ### Implementation for User Story 2
 
-- [ ] T021 [US2] Implement `src/features/auth/screens/register-screen.tsx` +
+- [x] T021 [US2] Implement `src/features/auth/screens/register-screen.tsx` +
       css: name/email/password form with FR-001 field-level guidance,
       success → "check your inbox" confirmation, duplicate-email state with
       "go to sign in" action
-- [ ] T022 [US2] Wire `/register` route in `src/app/routes.tsx`
+- [x] T022 [US2] Wire `/register` route in `src/app/routes.tsx`
       (signed-out-only)
 
 **Checkpoint**: US1 + US2 both work; the registration → verify-first →

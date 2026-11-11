@@ -7,11 +7,8 @@ import { Navigate, Route, Routes } from 'react-router';
 import type { JSX } from 'react';
 import { HomeScreen } from '../features/auth/screens/home-screen.js';
 import { LoginScreen } from '../features/auth/screens/login-screen.js';
+import { RegisterScreen } from '../features/auth/screens/register-screen.js';
 import { AppShell, RequireSignedIn, RequireSignedOut } from './session-guard.js';
-
-function RegisterPlaceholder(): JSX.Element {
-  return <section data-testid="placeholder-register">register (T021)</section>;
-}
 
 function VerifyPlaceholder(): JSX.Element {
   return <section data-testid="placeholder-verify">verify (T025)</section>;
@@ -41,7 +38,7 @@ export function AppRoutes(): JSX.Element {
           path="/register"
           element={
             <RequireSignedOut>
-              <RegisterPlaceholder />
+              <RegisterScreen />
             </RequireSignedOut>
           }
         />
