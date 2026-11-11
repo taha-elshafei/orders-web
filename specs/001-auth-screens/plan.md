@@ -61,24 +61,23 @@ signed-in landing) + session lifecycle + error/rate-limit/network states.
 
 *GATE: Must pass before Phase 0 research. Re-check after Phase 1 design.*
 
-> NOTE: `.specify/memory/constitution.md` is still the placeholder template in
-> this new repository. The gates below are inherited from the sibling
-> Orders API constitution (same team, same SDD governance) adapted for a
-> frontend SPA, and should be formalized with `/speckit-constitution`.
+> NOTE: Verified against `.specify/memory/constitution.md` v1.0.0 (ratified
+> 2026-11-11, adapted from the sibling Orders API constitution).
 
 | Gate | Status | Notes |
 |---|---|---|
-| I. Modular structure — feature code grouped per feature; shared machinery in `lib/`; no cross-feature internal imports | ✅ PASS | Single feature (auth) v1; `src/lib` + `src/features/auth` layout enforces it |
-| II. Server is source of truth — client-side validation is guidance only; server field errors surface verbatim | ✅ PASS | Codified as FR-015; error-code mapping table in contracts/ |
-| III. Test-first (TDD) — tests written before implementation per story | ✅ PASS | Vitest/RTL per component + Playwright journeys; red-green enforced in tasks |
-| IV. Integration testing against real systems | ✅ PASS | Playwright runs against the REAL Orders API (no mocked server for journeys); jsdom tests may mock fetch at the HTTP boundary only |
-| V. Observability — correlation-id passed through; failures surfaced, never swallowed | ✅ PASS | API client forwards `x-correlation-id` from responses into error states so support can trace |
-| VI. Security — no auth material in JS storage/logs; cookie transport only | ✅ PASS | FR-004/FR-016/SC-005; access token in memory only |
-| VII. Simplicity (YAGNI) — minimal dependencies, no speculative abstraction | ✅ PASS | No state lib / form lib / UI framework (research.md decision) |
+| I. Server is source of truth — client validation is guidance only; server field errors surface verbatim | ✅ PASS | Principle I; codified as FR-015; error-code mapping table in contracts/ |
+| II. Feature-modular SPA — `src/features/<name>` owns internals; shared machinery in `src/lib` + `src/app`; no cross-feature internal imports | ✅ PASS | Single feature (auth) v1; layout enforces it |
+| III. Minimal auth surface — no auth material in JS storage/logs; cookie transport only; access token memory-only | ✅ PASS | Principle III (NON-NEGOTIABLE); FR-004/FR-016/SC-005 |
+| IV. Test-first (TDD) — failing tests before implementation per story | ✅ PASS | Principle IV (NON-NEGOTIABLE); Vitest/RTL per component + Playwright journeys |
+| V. Real integrations — E2E against the REAL Orders API, no mocked auth server at boundaries | ✅ PASS | Principle V (NON-NEGOTIABLE); jsdom tests stub at module boundary only |
+| VI. Every failure has a path — one choke point, human-readable states, correlation ids surfaced | ✅ PASS | Principle VI; FR-010 + R9 session-expiry choke point |
+| VII. Simplicity (YAGNI) — minimal dependencies, no speculative abstraction | ✅ PASS | Principle VII; no state lib / form lib / UI framework (research.md) |
+| VIII. Honest, accessible UI — in-flight states, no double submit, keyboard-navigable, labeled fields | ✅ PASS | Principle VIII; FR-011 + screen states in data-model.md |
 
 **Post-design re-check**: No violations introduced. `data-model.md` and
 `contracts/` keep the client stateless (session state derived from server
-responses; no persistence), preserving gates I, VI, VII.
+responses; no persistence), preserving gates I, III, and VII.
 
 ## Project Structure
 
