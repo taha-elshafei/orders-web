@@ -12,6 +12,7 @@ function logCandidates(): string[] {
   if (process.env.ORDERS_API_LOG !== undefined) return [process.env.ORDERS_API_LOG];
   const repo = process.env.ORDERS_REPO ?? 'D:/Projects/Orders';
   return [
+    `${repo}/dev-api-run6.log`,
     `${repo}/dev-api-run5.log`,
     `${repo}/dev-api-run4.log`,
     `${repo}/dev-api-run3.log`,

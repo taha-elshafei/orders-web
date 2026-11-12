@@ -38,7 +38,9 @@ describe('RequireSignedIn / RequireSignedOut (FR-009)', () => {
 
     renderAt('/');
 
-    await waitFor(() => expect(screen.getByRole('heading', { name: 'Sign in' })).toBeInTheDocument());
+    await waitFor(() =>
+      expect(screen.getByRole('heading', { name: 'Welcome back' })).toBeInTheDocument(),
+    );
     expect(screen.queryByTestId('home-name')).not.toBeInTheDocument();
   });
 

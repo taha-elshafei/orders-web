@@ -12,6 +12,7 @@ import { ApiError } from '../../../lib/api-error.js';
 import { fieldErrorsFromApi, useMiniForm, type FieldErrors } from '../../../lib/form.js';
 import * as authApi from '../api/auth-api.js';
 import { passwordRuleViolations } from './password-rules.js';
+import { AuthLayout } from './auth-layout.js';
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -74,16 +75,18 @@ export function RegisterScreen(): JSX.Element {
 
   if (registered) {
     return (
-      <section className="auth-screen">
-        <h1>Check your inbox</h1>
-        <p data-testid="register-success" className="auth-notice">
-          Your account has been created. Check your inbox for a verification
-          link — you can sign in once your email is verified.
-        </p>
-        <p>
-          <Link to="/login">Go to sign in</Link>
-        </p>
-      </section>
+      <AuthLayout>
+        <section className="auth-screen">
+          <h1>Check your inbox</h1>
+          <p data-testid="register-success" className="auth-notice">
+            Your account has been created. Check your inbox for a verification
+            link — you can sign in once your email is verified.
+          </p>
+          <p>
+            <Link to="/login">Go to sign in</Link>
+          </p>
+        </section>
+      </AuthLayout>
     );
   }
 
@@ -92,25 +95,27 @@ export function RegisterScreen(): JSX.Element {
   const passwordErrorId = 'register-password-error';
 
   return (
-    <section className="auth-screen">
-      <h1>Create account</h1>
-      {banner !== null && (
-        <div>
-          <p role="alert" data-testid="auth-banner" className="auth-banner">
-            {banner.message}
-          </p>
-          {banner.duplicateEmail === true && (
-            <p>
-              <Link to="/login">Go to sign in</Link>
+    <AuthLayout>
+      <section className="auth-screen">
+        <h1>Create account</h1>
+        <p className="auth-subtitle">A few details and you're in.</p>
+        {banner !== null && (
+          <div>
+            <p role="alert" data-testid="auth-banner" className="auth-banner">
+              {banner.message}
             </p>
-          )}
-          {banner.correlationId !== null && (
-            <p className="auth-correlation">
-              Reference: <code data-testid="correlation-id">{banner.correlationId}</code>
-            </p>
-          )}
-        </div>
-      )}
+            {banner.duplicateEmail === true && (
+              <p>
+                <Link to="/login">Go to sign in</Link>
+              </p>
+            )}
+            {banner.correlationId !== null && (
+              <p className="auth-correlation">
+                Reference: <code data-testid="correlation-id">{banner.correlationId}</code>
+              </p>
+            )}
+          </div>
+        )}
       <form
         noValidate
         onSubmit={(event) => {
@@ -178,6 +183,7 @@ export function RegisterScreen(): JSX.Element {
       <p>
         Already have an account? <Link to="/login">Sign in</Link>
       </p>
-    </section>
+      </section>
+    </AuthLayout>
   );
 }
