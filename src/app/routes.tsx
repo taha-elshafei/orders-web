@@ -5,13 +5,13 @@
  */
 import { Navigate, Route, Routes } from 'react-router';
 import type { JSX } from 'react';
-import { HomeScreen } from '../features/auth/screens/home-screen.js';
 import { ForgotScreen } from '../features/auth/screens/forgot-screen.js';
 import { LoginScreen } from '../features/auth/screens/login-screen.js';
 import { RegisterScreen } from '../features/auth/screens/register-screen.js';
 import { ResetScreen } from '../features/auth/screens/reset-screen.js';
 import { VerifyScreen } from '../features/auth/screens/verify-screen.js';
-import { AppShell, RequireSignedIn, RequireSignedOut } from './session-guard.js';
+import { RestaurantsListScreen } from '../features/catalog/screens/restaurants-list-screen.js';
+import { AppShell, RequireSignedOut } from './session-guard.js';
 
 export function AppRoutes(): JSX.Element {
   return (
@@ -49,14 +49,7 @@ export function AppRoutes(): JSX.Element {
           path="/reset"
           element={<ResetScreen />}
         />
-        <Route
-          path="/"
-          element={
-            <RequireSignedIn>
-              <HomeScreen />
-            </RequireSignedIn>
-          }
-        />
+        <Route path="/" element={<RestaurantsListScreen />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>
     </Routes>

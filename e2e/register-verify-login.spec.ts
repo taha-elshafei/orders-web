@@ -106,12 +106,13 @@ test('S1 journey steps 2-6: verify-first, verified, already-used, sign-in, resta
   await expect(page.getByTestId('verify-already-used')).toContainText(/already used/i);
   await expect(page.getByRole('button', { name: 'Resend verification email' })).toBeVisible();
 
-  // Step 5: sign in with the now-verified account → personalized landing.
+  // Step 5: sign in with the now-verified account → session visible on the
+  // public landing's header.
   await page.goto('/login');
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill(PASSWORD);
   await page.getByRole('button', { name: 'Sign in' }).click();
-  await expect(page.getByTestId('home-name')).toContainText('E2E Verify');
+  await expect(page.getByTestId('header-user-name')).toContainText('E2E Verify');
 
   // Step 6 (SC-006): "close the browser, reopen" — a fresh context restored
   // with the saved cookies must still be signed in (httpOnly cookie flow).
@@ -119,7 +120,7 @@ test('S1 journey steps 2-6: verify-first, verified, already-used, sign-in, resta
   const reopened = await browser.newContext({ storageState });
   const restoredPage = await reopened.newPage();
   await restoredPage.goto('/');
-  await expect(restoredPage.getByTestId('home-name')).toContainText('E2E Verify');
+  await expect(restoredPage.getByTestId('header-user-name')).toContainText('E2E Verify');
   await reopened.close();
 });
 

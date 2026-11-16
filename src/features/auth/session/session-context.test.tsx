@@ -3,6 +3,7 @@
 import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { JSX } from 'react';
+import { MemoryRouter } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { PublicUser } from '../api/auth-api.js';
 import * as authApi from '../api/auth-api.js';
@@ -42,10 +43,14 @@ function Probe(): JSX.Element {
 }
 
 function renderProbe(): void {
+  // MemoryRouter: sessionEnded() now WALKS the user to /login (public home
+  // has no auto-redirect), so the provider needs a Router context.
   render(
-    <SessionProvider>
-      <Probe />
-    </SessionProvider>,
+    <MemoryRouter>
+      <SessionProvider>
+        <Probe />
+      </SessionProvider>
+    </MemoryRouter>,
   );
 }
 
@@ -184,9 +189,11 @@ describe('sessionEnded (FR-014)', () => {
     }
 
     render(
-      <SessionProvider>
-        <ProbeWithEnd />
-      </SessionProvider>,
+      <MemoryRouter>
+        <SessionProvider>
+          <ProbeWithEnd />
+        </SessionProvider>
+      </MemoryRouter>,
     );
     await waitFor(() => expect(screen.getByText('status=signed-in')).toBeInTheDocument());
 

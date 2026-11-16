@@ -30,7 +30,7 @@ async function signIn(page: import('@playwright/test').Page, email: string): Pro
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill(PASSWORD);
   await page.getByRole('button', { name: 'Sign in' }).click();
-  await expect(page.getByTestId('home-name')).toContainText('E2E Seed');
+  await expect(page.getByTestId('header-user-name')).toContainText('E2E Seed');
 }
 
 test('S4.1 — sign out returns to sign-in; reload stays signed out (FR-003)', async ({ page }) => {
@@ -63,21 +63,22 @@ test('S4.2 — sign out on device A leaves device B signed in (FR-003 device-onl
 
   // Device B reloads → its OWN cookie session is untouched.
   await pageB.reload();
-  await expect(pageB.getByTestId('home-name')).toContainText('E2E Seed');
+  await expect(pageB.getByTestId('header-user-name')).toContainText('E2E Seed');
   await deviceB.close();
 });
 
 test('S4.3 — deep-link guards work BOTH ways (FR-009)', async ({ page }) => {
   const email = `${EMAIL_ROOT}lifecycle-${RUN_ID}@test.local`;
 
-  // Signed-out deep link to the protected root → bounced to /login.
+  // Signed-out deep link to the PUBLIC root → the catalog home renders
+  // (browsing is anonymous, FR-003) — no bounce.
   await page.goto('/');
-  await expect(page).toHaveURL(/\/login$/);
+  await expect(page.getByTestId('restaurants-list')).toBeVisible();
 
   // Signed-in visit to /login → bounced back to the landing.
   await signIn(page, email);
   await page.goto('/login');
-  await expect(page.getByTestId('home-name')).toContainText('E2E Seed');
+  await expect(page.getByTestId('header-user-name')).toContainText('E2E Seed');
 });
 
 test('S4.4 — server-revoked session: next visit returns to sign-in with the "session ended" notice (FR-014)', async ({ page }) => {

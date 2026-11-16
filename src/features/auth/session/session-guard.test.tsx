@@ -1,11 +1,16 @@
-// Component tests: signed-in/signed-out route guards (T012) — TDD: written
-// FIRST. Uses the REAL SessionProvider driven through the stubbed auth-api,
+// Component tests: route guards (T012) — TDD-first heritage from the auth
+// feature, updated for 001-catalog-browsing: "/" is now the PUBLIC catalog
+// home (FR-003 — anonymous browsing), so the signed-out case asserts public
+// browsing instead of a redirect. The RequireSignedOut redirect (signed-in
+// users never see /login) still lands on "/" with the session visible in the
+// header. Uses the REAL SessionProvider driven through stubbed API modules,
 // inside a MemoryRouter with the real AppRoutes route table.
 import { render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AppRoutes } from '../../../app/routes.js';
 import * as authApi from '../api/auth-api.js';
+import * as catalogApi from '../../catalog/api/catalog-api.js';
 import { SessionProvider } from './session-context.js';
 
 vi.mock('../api/auth-api.js', () => ({
@@ -15,11 +20,22 @@ vi.mock('../api/auth-api.js', () => ({
   clearAccessToken: vi.fn(),
 }));
 
+vi.mock('../../catalog/api/catalog-api.js', () => ({
+  listRestaurants: vi.fn(),
+}));
+
 const mockedRefresh = vi.mocked(authApi.refresh);
 const mockedMe = vi.mocked(authApi.me);
+const mockedListRestaurants = vi.mocked(catalogApi.listRestaurants);
 
 beforeEach(() => {
   vi.resetAllMocks();
+  mockedListRestaurants.mockResolvedValue({
+    restaurants: [],
+    page: 1,
+    pageSize: 20,
+    total: 0,
+  });
 });
 
 function renderAt(path: string): void {
@@ -32,19 +48,23 @@ function renderAt(path: string): void {
   );
 }
 
-describe('RequireSignedIn / RequireSignedOut (FR-009)', () => {
-  it('redirects a signed-out user from a protected route to /login', async () => {
+describe('route guards (FR-009 + public home)', () => {
+  it('lets a signed-out user browse the PUBLIC home without a redirect (FR-003)', async () => {
     mockedRefresh.mockRejectedValue(new Error('no session'));
 
     renderAt('/');
 
+    // The catalog home renders (no bounce to /login).
     await waitFor(() =>
-      expect(screen.getByRole('heading', { name: 'Welcome back' })).toBeInTheDocument(),
+      expect(screen.getByTestId('restaurants-list')).toBeInTheDocument(),
     );
-    expect(screen.queryByTestId('home-name')).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Sign in' })).not.toBeInTheDocument();
+    // The header offers sign-in instead of session controls.
+    expect(screen.queryByTestId('header-user-name')).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Sign in' })).toBeInTheDocument();
   });
 
-  it('redirects a signed-in user away from /login to /', async () => {
+  it('redirects a signed-in user away from /login to the public home, session visible', async () => {
     mockedRefresh.mockResolvedValue(undefined);
     mockedMe.mockResolvedValue({
       user: {
@@ -59,9 +79,10 @@ describe('RequireSignedIn / RequireSignedOut (FR-009)', () => {
     renderAt('/login');
 
     await waitFor(() =>
-      expect(screen.getByTestId('home-name')).toBeInTheDocument(),
+      expect(screen.getByTestId('header-user-name')).toHaveTextContent('Abdullah'),
     );
     expect(screen.queryByRole('heading', { name: 'Sign in' })).not.toBeInTheDocument();
+    expect(screen.getByTestId('header-signout')).toBeInTheDocument();
   });
 
   it('does not redirect while the session is still loading', async () => {
@@ -74,6 +95,6 @@ describe('RequireSignedIn / RequireSignedOut (FR-009)', () => {
     // Give the router a tick — no redirect may happen during loading.
     await new Promise((resolve) => setTimeout(resolve, 50));
     expect(screen.queryByRole('heading', { name: 'Sign in' })).not.toBeInTheDocument();
-    expect(screen.queryByTestId('home-name')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('header-user-name')).not.toBeInTheDocument();
   });
 });

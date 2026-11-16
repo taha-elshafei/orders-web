@@ -57,7 +57,7 @@ test('S3.2-3.5 — reset via link: new password in, old out, reuse dead, live se
   await pageA.getByLabel('Email').fill(email);
   await pageA.getByLabel('Password').fill(OLD_PASSWORD);
   await pageA.getByRole('button', { name: 'Sign in' }).click();
-  await expect(pageA.getByTestId('home-name')).toContainText('E2E Seed');
+  await expect(pageA.getByTestId('header-user-name')).toContainText('E2E Seed');
 
   // S3.1: request the reset through the UI on a second page.
   await requestReset(page, email);
@@ -90,7 +90,7 @@ test('S3.2-3.5 — reset via link: new password in, old out, reuse dead, live se
 
   await page.getByLabel('Password').fill(NEW_PASSWORD);
   await page.getByRole('button', { name: 'Sign in' }).click();
-  await expect(page.getByTestId('home-name')).toContainText('E2E Seed');
+  await expect(page.getByTestId('header-user-name')).toContainText('E2E Seed');
 
   // S3.5: page A (signed in BEFORE the reset) interacts again → returned to
   // sign-in with the "session ended" notice — never a dead screen (FR-014).

@@ -6,8 +6,16 @@
  * when the logout call itself fails.
  */
 import { setSessionExpiredHandler } from '../../../lib/http.js';
-import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+} from 'react';
 import type { JSX, ReactNode } from 'react';
+import { useNavigate } from 'react-router';
 import * as authApi from '../api/auth-api.js';
 import type { PublicUser } from '../api/auth-api.js';
 
@@ -91,12 +99,18 @@ export function SessionProvider({ children }: { children: ReactNode }): JSX.Elem
     setStatus('signed-in');
   }, []);
 
+  // The home is now PUBLIC (001-catalog-browsing), so nothing redirects
+  // automatically; the session-ended path WALKS the user to /login with the
+  // one-shot notice (FR-014 — never a dead screen, never signed-in UI).
+  const navigate = useNavigate();
+
   const sessionEnded = useCallback((): void => {
     authApi.clearAccessToken();
     setUser(null);
     setStatus('signed-out');
     setNotice(SESSION_ENDED_NOTICE);
-  }, []);
+    void navigate('/login', { replace: true });
+  }, [navigate]);
 
   const signOut = useCallback(async (): Promise<void> => {
     try {
