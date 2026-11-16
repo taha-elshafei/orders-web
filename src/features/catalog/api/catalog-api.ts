@@ -25,6 +25,33 @@ export type ListRestaurantsParams = {
   pageSize?: number;
 };
 
+export type PublicMenuItem = {
+  id: string;
+  categoryId: string;
+  name: string;
+  description: string;
+  /** integer piastres — 5500 = EGP 55.00; the web layer formats EGP (R4). */
+  pricePiastres: number;
+  isAvailable: boolean;
+};
+
+export type MenuCategoryWithItems = {
+  id: string;
+  name: string;
+  items: PublicMenuItem[];
+};
+
+export type RestaurantMenuResult = {
+  restaurant: PublicRestaurant;
+  categories: MenuCategoryWithItems[];
+};
+
+/** GET /api/restaurants/:id/menu → 200 { restaurant, categories }. */
+export async function getRestaurantMenu(id: string): Promise<RestaurantMenuResult> {
+  const result = await request<RestaurantMenuResult>(`/api/restaurants/${id}/menu`);
+  return result.data;
+}
+
 /** GET /api/restaurants → 200 { restaurants, page, pageSize, total }. */
 export async function listRestaurants(
   params: ListRestaurantsParams = {},

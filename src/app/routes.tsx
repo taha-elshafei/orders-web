@@ -11,6 +11,7 @@ import { RegisterScreen } from '../features/auth/screens/register-screen.js';
 import { ResetScreen } from '../features/auth/screens/reset-screen.js';
 import { VerifyScreen } from '../features/auth/screens/verify-screen.js';
 import { RestaurantsListScreen } from '../features/catalog/screens/restaurants-list-screen.js';
+import { RestaurantMenuScreen } from '../features/catalog/screens/restaurant-menu-screen.js';
 import { AppShell, RequireSignedOut } from './session-guard.js';
 
 export function AppRoutes(): JSX.Element {
@@ -50,6 +51,7 @@ export function AppRoutes(): JSX.Element {
           element={<ResetScreen />}
         />
         <Route path="/" element={<RestaurantsListScreen />} />
+        <Route path="/restaurants/:id" element={<RestaurantMenuScreen />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>
     </Routes>
