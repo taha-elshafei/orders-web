@@ -52,6 +52,27 @@ export async function getRestaurantMenu(id: string): Promise<RestaurantMenuResul
   return result.data;
 }
 
+export type RestaurantSearchHit = PublicRestaurant & { matchedDishNames?: string[] };
+
+export type SearchRestaurantsResult = {
+  restaurants: RestaurantSearchHit[];
+  page: number;
+  pageSize: number;
+  total: number;
+};
+
+/** GET /api/search?q= → 200 { restaurants, page, pageSize, total }. */
+export async function searchRestaurants(
+  term: string,
+  params: ListRestaurantsParams = {},
+): Promise<SearchRestaurantsResult> {
+  const query = new URLSearchParams({ q: term });
+  if (params.page !== undefined) query.set('page', String(params.page));
+  if (params.pageSize !== undefined) query.set('pageSize', String(params.pageSize));
+  const result = await request<SearchRestaurantsResult>(`/api/search?${query.toString()}`);
+  return result.data;
+}
+
 /** GET /api/restaurants → 200 { restaurants, page, pageSize, total }. */
 export async function listRestaurants(
   params: ListRestaurantsParams = {},

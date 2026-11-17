@@ -1,28 +1,41 @@
 /**
- * Restaurants list screen (T014) — the PUBLIC home (US1): every active
- * restaurant as a card. Signed-out AND signed-in users land here; no
- * RequireSignedIn wrapper (FR-003). The AppShell header carries the session
- * controls, so signed-in users keep their session UI while browsing.
+ * Restaurants list screen (T014 + T027) — the PUBLIC home (US1/US3): every
+ * active restaurant as a card, with a search box driving `?q=` URL state
+ * (research R6 — search is a view of the list, not a destination). Dish-name
+ * matches surface their restaurant with matchedDishNames chips (FR-007).
+ * Signed-out AND signed-in users land here; no RequireSignedIn (FR-003).
  */
 import { useCallback, useEffect, useState } from 'react';
-import type { JSX } from 'react';
-import { Link } from 'react-router';
-import { listRestaurants } from '../api/catalog-api.js';
-import type { PublicRestaurant } from '../api/catalog-api.js';
+import type { FormEvent, JSX } from 'react';
+import { Link, useSearchParams } from 'react-router';
+import { listRestaurants, searchRestaurants } from '../api/catalog-api.js';
+import type { RestaurantSearchHit } from '../api/catalog-api.js';
 
 type ListState =
   | { kind: 'loading' }
-  | { kind: 'loaded'; restaurants: PublicRestaurant[]; total: number }
+  | { kind: 'loaded'; restaurants: RestaurantSearchHit[]; total: number; searching: boolean }
   | { kind: 'error' };
 
 export function RestaurantsListScreen(): JSX.Element {
+  const [searchParams, setSearchParams] = useSearchParams();
   const [state, setState] = useState<ListState>({ kind: 'loading' });
+  // The input mirrors the URL's q — the URL is the source of truth (R6).
+  const [term, setTerm] = useState(searchParams.get('q') ?? '');
 
-  const load = useCallback((): void => {
+  const q = searchParams.get('q') ?? '';
+
+  const load = useCallback((searchTerm: string | undefined): void => {
     setState({ kind: 'loading' });
-    listRestaurants()
+    const searching = searchTerm !== undefined && searchTerm.length > 0;
+    const call = searching ? searchRestaurants(searchTerm) : listRestaurants();
+    call
       .then((result) => {
-        setState({ kind: 'loaded', restaurants: result.restaurants, total: result.total });
+        setState({
+          kind: 'loaded',
+          restaurants: result.restaurants,
+          total: result.total,
+          searching,
+        });
       })
       .catch(() => {
         setState({ kind: 'error' });
@@ -30,8 +43,15 @@ export function RestaurantsListScreen(): JSX.Element {
   }, []);
 
   useEffect(() => {
-    load();
-  }, [load]);
+    setTerm(q);
+    load(q.length > 0 ? q : undefined);
+  }, [q, load]);
+
+  const submitSearch = (event: FormEvent): void => {
+    event.preventDefault();
+    const trimmed = term.trim();
+    setSearchParams(trimmed.length > 0 ? { q: trimmed } : {});
+  };
 
   return (
     <section className="catalog-screen" data-testid="restaurants-list">
@@ -39,6 +59,17 @@ export function RestaurantsListScreen(): JSX.Element {
         <h1>Hungry? Pick your kitchen.</h1>
         <p>Every open kitchen on Orders, one tap away.</p>
       </div>
+
+      <form className="catalog-search" role="search" onSubmit={submitSearch}>
+        <input
+          type="search"
+          aria-label="Search restaurants or dishes"
+          placeholder="Search restaurants or dishes…"
+          value={term}
+          onChange={(event) => setTerm(event.target.value)}
+        />
+        <button type="submit">Search</button>
+      </form>
 
       {state.kind === 'loading' && (
         <p className="catalog-state" data-testid="catalog-loading" role="status">
@@ -49,17 +80,25 @@ export function RestaurantsListScreen(): JSX.Element {
       {state.kind === 'error' && (
         <div className="catalog-state" data-testid="catalog-error" role="alert">
           <p>Cannot reach the kitchen list. Check your connection and try again.</p>
-          <button type="button" onClick={load}>
+          <button
+            type="button"
+            onClick={() => load(q.length > 0 ? q : undefined)}
+          >
             Try again
           </button>
         </div>
       )}
 
       {state.kind === 'loaded' && state.restaurants.length === 0 && (
-        <div className="catalog-state" data-testid="catalog-empty">
-          <p>
-            No kitchens are open yet. Check back soon — the ovens are warming up.
-          </p>
+        <div className="catalog-state" data-testid={state.searching ? 'search-no-results' : 'catalog-empty'}>
+          {state.searching ? (
+            <p>
+              No restaurants or dishes matched. Try a shorter term, or a different
+              dish name.
+            </p>
+          ) : (
+            <p>No kitchens are open yet. Check back soon — the ovens are warming up.</p>
+          )}
         </div>
       )}
 
@@ -75,6 +114,17 @@ export function RestaurantsListScreen(): JSX.Element {
                 <span className="catalog-cuisine">{restaurant.cuisine}</span>
                 <h2>{restaurant.name}</h2>
                 <p>{restaurant.description}</p>
+                {restaurant.matchedDishNames !== undefined &&
+                  restaurant.matchedDishNames.length > 0 && (
+                    <span className="catalog-dish-hits">
+                      Matched dishes:{' '}
+                      {restaurant.matchedDishNames.map((dishName) => (
+                        <span key={dishName} className="catalog-dish-chip">
+                          {dishName}
+                        </span>
+                      ))}
+                    </span>
+                  )}
                 <span className="catalog-card-cta">View menu →</span>
               </Link>
             </li>

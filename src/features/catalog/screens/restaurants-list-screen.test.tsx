@@ -12,9 +12,11 @@ import { RestaurantsListScreen } from './restaurants-list-screen.js';
 
 vi.mock('../api/catalog-api.js', () => ({
   listRestaurants: vi.fn(),
+  searchRestaurants: vi.fn(),
 }));
 
 const mocked = vi.mocked(catalogApi.listRestaurants);
+const mockedSearch = vi.mocked(catalogApi.searchRestaurants);
 
 const restaurants: PublicRestaurant[] = [
   {
@@ -44,6 +46,16 @@ function renderList(): void {
           path="/restaurants/:id"
           element={<section data-testid="menu-stub">menu</section>}
         />
+      </Routes>
+    </MemoryRouter>,
+  );
+}
+
+function renderListWithSearch(term: string): void {
+  render(
+    <MemoryRouter initialEntries={[`/?q=${term}`]}>
+      <Routes>
+        <Route path="/" element={<RestaurantsListScreen />} />
       </Routes>
     </MemoryRouter>,
   );
@@ -109,5 +121,73 @@ describe('restaurants list screen (public home)', () => {
       await screen.findByTestId('restaurant-card-eeeeeeee-1111-4111-8111-111111111111'),
     ).toBeInTheDocument();
     expect(screen.queryByTestId('catalog-error')).not.toBeInTheDocument();
+  });
+});
+
+describe('search mode (US3, research R6 — same list screen with ?q=)', () => {
+  const searchHit: PublicRestaurant & { matchedDishNames?: string[] } = {
+    id: 'eeeeeeee-1111-4111-8111-111111111111',
+    name: 'El Shafei Kitchen',
+    cuisine: 'Egyptian',
+    description: 'Homestyle Egyptian plates from local kitchens.',
+    matchedDishNames: ['Koshary Plate'],
+  };
+
+  it('searches immediately when landing with ?q= in the URL', async () => {
+    mockedSearch.mockResolvedValue({ restaurants: [searchHit], page: 1, pageSize: 20, total: 1 });
+    render(
+      <MemoryRouter initialEntries={['/?q=koshary']}>
+        <Routes>
+          <Route path="/" element={<RestaurantsListScreen />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    expect(await screen.findByTestId('restaurant-card-eeeeeeee-1111-4111-8111-111111111111')).toBeInTheDocument();
+    expect(mockedSearch).toHaveBeenCalledWith('koshary');
+    expect(mocked).not.toHaveBeenCalled();
+  });
+
+  it('shows why a dish match surfaced (matchedDishNames chip on the card)', async () => {
+    mockedSearch.mockResolvedValue({ restaurants: [searchHit], page: 1, pageSize: 20, total: 1 });
+    renderListWithSearch('koshary');
+
+    const card = await screen.findByTestId('restaurant-card-eeeeeeee-1111-4111-8111-111111111111');
+    expect(card).toHaveTextContent('Koshary Plate');
+  });
+
+  it('submits the search box and routes to ?q= (URL state, R6)', async () => {
+    mocked.mockResolvedValue(listResult()); // the initial browse-all boot
+    mockedSearch.mockResolvedValue({ restaurants: [searchHit], page: 1, pageSize: 20, total: 1 });
+    renderList();
+
+    const userEv = userEvent.setup();
+    await userEv.type(screen.getByLabelText('Search restaurants or dishes'), 'pizza');
+    await userEv.click(screen.getByRole('button', { name: 'Search' }));
+
+    await waitFor(() => expect(mockedSearch).toHaveBeenCalledWith('pizza'));
+    expect(await screen.findByTestId('restaurant-card-eeeeeeee-1111-4111-8111-111111111111')).toBeInTheDocument();
+  });
+
+  it('shows the friendly no-results state (FR-009) — search never errors on no match', async () => {
+    mockedSearch.mockResolvedValue({ restaurants: [], page: 1, pageSize: 20, total: 0 });
+    renderListWithSearch('zzzzz');
+
+    expect(await screen.findByTestId('search-no-results')).toBeInTheDocument();
+    expect(screen.queryByTestId(/restaurant-card-/)).not.toBeInTheDocument();
+  });
+
+  it('clearing the term restores browse-all (empty q = browse-all, spec edge case)', async () => {
+    mockedSearch.mockResolvedValue({ restaurants: [searchHit], page: 1, pageSize: 20, total: 1 });
+    renderListWithSearch('pizza');
+    await screen.findByTestId('restaurant-card-eeeeeeee-1111-4111-8111-111111111111');
+
+    mocked.mockResolvedValue(listResult());
+    const userEv = userEvent.setup();
+    await userEv.clear(screen.getByLabelText('Search restaurants or dishes'));
+    await userEv.click(screen.getByRole('button', { name: 'Search' }));
+
+    await waitFor(() => expect(mocked).toHaveBeenCalled());
+    expect(await screen.findByTestId('restaurant-card-eeeeeeee-2222-4222-8222-222222222222')).toBeInTheDocument();
   });
 });
