@@ -254,7 +254,7 @@ body {
   }
 
   .menu-item-name {
-    @apply text-base font-semibold;
+    @apply text-base font-semibold text-ink no-underline transition-colors hover:text-primary;
   }
 
   .menu-item-name + .menu-item-unavailable {
@@ -271,5 +271,34 @@ body {
 
   .menu-item-price {
     @apply shrink-0 text-sm font-bold;
+  }
+
+  /* Dish details (US4) — one dish with its parent restaurant (R7). */
+  .dish-card {
+    @apply mt-6 rounded-xl border border-line bg-surface p-6 shadow-card;
+  }
+
+  .dish-title {
+    @apply flex flex-wrap items-center gap-2;
+  }
+
+  .dish-title h1 {
+    @apply text-2xl font-bold;
+  }
+
+  .dish-description {
+    @apply mt-1 text-sm text-muted;
+  }
+
+  .dish-price {
+    @apply mt-4 text-lg font-bold;
+  }
+
+  .dish-restaurant {
+    @apply mt-4 text-sm text-muted;
+  }
+
+  .dish-restaurant strong {
+    @apply font-semibold text-ink;
   }
 }

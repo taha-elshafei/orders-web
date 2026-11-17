@@ -52,6 +52,18 @@ export async function getRestaurantMenu(id: string): Promise<RestaurantMenuResul
   return result.data;
 }
 
+export type DishDetailsResult = {
+  dish: PublicMenuItem;
+  /** Slim parent restaurant per contract (id, name, cuisine). */
+  restaurant: Pick<PublicRestaurant, 'id' | 'name' | 'cuisine'>;
+};
+
+/** GET /api/dishes/:id → 200 { dish, restaurant }. */
+export async function getDishDetails(id: string): Promise<DishDetailsResult> {
+  const result = await request<DishDetailsResult>(`/api/dishes/${id}`);
+  return result.data;
+}
+
 export type RestaurantSearchHit = PublicRestaurant & { matchedDishNames?: string[] };
 
 export type SearchRestaurantsResult = {

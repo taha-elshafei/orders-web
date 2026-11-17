@@ -143,6 +143,17 @@ describe('restaurant menu screen', () => {
     expect(screen.getByTestId('menu-loading')).toBeInTheDocument();
   });
 
+  it('links each item to its dish-details page (US4 entry point)', async () => {
+    mocked.mockResolvedValue(menu);
+    renderMenu();
+
+    const link = await screen.findByRole('link', { name: 'Koshary Plate' });
+    expect(link).toHaveAttribute(
+      'href',
+      `/restaurants/${RESTAURANT_ID}/dishes/eeeeeeee-dddd-4ddd-8ddd-dddddddddddd`,
+    );
+  });
+
   it('shows the error state with a working retry after a failure', async () => {
     mocked.mockRejectedValueOnce(new Error('network down'));
     renderMenu();

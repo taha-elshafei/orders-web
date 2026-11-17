@@ -2,7 +2,8 @@
  * Restaurant menu screen (T021) — US2: one restaurant's menu grouped by
  * category, prices formatted EGP from integer piastres, unavailable items
  * visible but marked (FR-004/FR-005). Public — no guard (FR-003). Unknown/
- * deactivated restaurant → the friendly not-found state (FR-008).
+ * deactivated restaurant → the friendly not-found state (FR-008). Each item
+ * links to its dish-details page (US4 entry point, quickstart step 4).
  */
 import { useCallback, useEffect, useState } from 'react';
 import type { JSX } from 'react';
@@ -10,11 +11,7 @@ import { Link, useParams } from 'react-router';
 import { ApiError } from '../../../lib/api-error.js';
 import { getRestaurantMenu } from '../api/catalog-api.js';
 import type { PublicMenuItem } from '../api/catalog-api.js';
-
-/** 5500 piastres → "EGP 55.00" — the ONLY money formatting spot (R4). */
-function formatPrice(pricePiastres: number): string {
-  return `EGP ${(pricePiastres / 100).toFixed(2)}`;
-}
+import { formatPrice } from '../format-price.js';
 
 type MenuState =
   | { kind: 'loading' }
@@ -107,7 +104,7 @@ export function RestaurantMenuScreen(): JSX.Element {
             <h2>{category.name}</h2>
             <ul className="menu-items">
               {category.items.map((item) => (
-                <MenuItemRow key={item.id} item={item} />
+                <MenuItemRow key={item.id} item={item} restaurantId={state.restaurantId} />
               ))}
             </ul>
           </div>
@@ -117,11 +114,16 @@ export function RestaurantMenuScreen(): JSX.Element {
   );
 }
 
-function MenuItemRow({ item }: { item: PublicMenuItem }): JSX.Element {
+function MenuItemRow({ item, restaurantId }: { item: PublicMenuItem; restaurantId: string }): JSX.Element {
   return (
     <li className="menu-item" data-testid={`menu-item-${item.id}`}>
       <div className="menu-item-text">
-        <span className="menu-item-name">{item.name}</span>
+        <Link
+          to={`/restaurants/${restaurantId}/dishes/${item.id}`}
+          className="menu-item-name"
+        >
+          {item.name}
+        </Link>
         {!item.isAvailable && (
           <span className="menu-item-unavailable">Unavailable</span>
         )}
