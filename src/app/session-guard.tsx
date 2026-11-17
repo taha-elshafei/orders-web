@@ -46,7 +46,12 @@ export function AppShell(): JSX.Element {
     <div className="min-h-dvh">
       <header className="border-b border-line bg-surface">
         <div className="mx-auto flex h-14 max-w-5xl items-center px-4">
-          <Link to="/" className="text-lg font-bold text-primary">
+          <Link to="/" className="flex items-center gap-2 text-lg font-bold text-primary">
+            <span className="flex size-7 items-center justify-center rounded-full bg-primary/10" aria-hidden="true">
+              <svg viewBox="0 0 24 24" className="size-4 fill-primary" focusable="false">
+                <path d="M7 2v9a2 2 0 0 0 2 2v9h2V13a2 2 0 0 0 2-2V2h-2v7h-1V2H8v7H7V2zm10 0c-1.7 0-3 2-3 5v6h2v9h2V2z" />
+              </svg>
+            </span>
             <strong>Orders</strong>
           </Link>
           <div className="ml-auto flex items-center gap-3 text-sm">

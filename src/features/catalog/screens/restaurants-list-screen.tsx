@@ -1,15 +1,17 @@
 /**
- * Restaurants list screen (T014 + T027) — the PUBLIC home (US1/US3): every
- * active restaurant as a card, with a search box driving `?q=` URL state
- * (research R6 — search is a view of the list, not a destination). Dish-name
- * matches surface their restaurant with matchedDishNames chips (FR-007).
- * Signed-out AND signed-in users land here; no RequireSignedIn (FR-003).
+ * Restaurants list screen (T014 + T027) — the PUBLIC home (US1/US3): a warm
+ * hero, a floating search driving `?q=` URL state (research R6 — search is a
+ * view of the list, not a destination), and cuisine-illustrated cards.
+ * Dish-name matches surface their restaurant with matchedDishNames chips
+ * (FR-007). Signed-out AND signed-in users land here; no RequireSignedIn
+ * (FR-003).
  */
 import { useCallback, useEffect, useState } from 'react';
 import type { FormEvent, JSX } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { listRestaurants, searchRestaurants } from '../api/catalog-api.js';
 import type { RestaurantSearchHit } from '../api/catalog-api.js';
+import { CuisineArt, HeroGarnish, cuisineArtTone } from '../catalog-art.js';
 
 type ListState =
   | { kind: 'loading' }
@@ -55,10 +57,19 @@ export function RestaurantsListScreen(): JSX.Element {
 
   return (
     <section className="catalog-screen" data-testid="restaurants-list">
-      <div className="catalog-head">
-        <h1>Hungry? Pick your kitchen.</h1>
-        <p>Every open kitchen on Orders, one tap away.</p>
-      </div>
+      <header className="catalog-hero">
+        <span className="catalog-hero-kicker">Fresh from local kitchens</span>
+        <h1>
+          Hungry? Pick <em>your kitchen</em>.
+        </h1>
+        <p className="catalog-hero-sub">
+          Every open kitchen on Orders, one tap away — browse the menus or search
+          a craving.
+        </p>
+        <span className="catalog-hero-art">
+          <HeroGarnish className="w-80" />
+        </span>
+      </header>
 
       <form className="catalog-search" role="search" onSubmit={submitSearch}>
         <input
@@ -111,21 +122,26 @@ export function RestaurantsListScreen(): JSX.Element {
                 data-testid={`restaurant-card-${restaurant.id}`}
                 to={`/restaurants/${restaurant.id}`}
               >
-                <span className="catalog-cuisine">{restaurant.cuisine}</span>
-                <h2>{restaurant.name}</h2>
-                <p>{restaurant.description}</p>
-                {restaurant.matchedDishNames !== undefined &&
-                  restaurant.matchedDishNames.length > 0 && (
-                    <span className="catalog-dish-hits">
-                      Matched dishes:{' '}
-                      {restaurant.matchedDishNames.map((dishName) => (
-                        <span key={dishName} className="catalog-dish-chip">
-                          {dishName}
-                        </span>
-                      ))}
-                    </span>
-                  )}
-                <span className="catalog-card-cta">View menu →</span>
+                <span className={`catalog-card-art ${cuisineArtTone(restaurant.cuisine)}`}>
+                  <CuisineArt cuisine={restaurant.cuisine} />
+                  <span className="catalog-cuisine">{restaurant.cuisine}</span>
+                </span>
+                <span className="catalog-card-body">
+                  <h2>{restaurant.name}</h2>
+                  <p>{restaurant.description}</p>
+                  {restaurant.matchedDishNames !== undefined &&
+                    restaurant.matchedDishNames.length > 0 && (
+                      <span className="catalog-dish-hits">
+                        Matched dishes:{' '}
+                        {restaurant.matchedDishNames.map((dishName) => (
+                          <span key={dishName} className="catalog-dish-chip">
+                            {dishName}
+                          </span>
+                        ))}
+                      </span>
+                    )}
+                  <span className="catalog-card-cta">View menu →</span>
+                </span>
               </Link>
             </li>
           ))}

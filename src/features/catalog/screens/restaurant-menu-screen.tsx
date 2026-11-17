@@ -1,9 +1,10 @@
 /**
- * Restaurant menu screen (T021) — US2: one restaurant's menu grouped by
- * category, prices formatted EGP from integer piastres, unavailable items
- * visible but marked (FR-004/FR-005). Public — no guard (FR-003). Unknown/
- * deactivated restaurant → the friendly not-found state (FR-008). Each item
- * links to its dish-details page (US4 entry point, quickstart step 4).
+ * Restaurant menu screen (T021) — US2: one restaurant's menu as a REAL menu
+ * — warm banner, course headers with rules, dotted price leaders, prices
+ * formatted EGP from integer piastres, unavailable items visible but marked
+ * (FR-004/FR-005). Public — no guard (FR-003). Unknown/deactivated
+ * restaurant → the friendly not-found state (FR-008). Each item links to
+ * its dish-details page (US4 entry point, quickstart step 4).
  */
 import { useCallback, useEffect, useState } from 'react';
 import type { JSX } from 'react';
@@ -11,11 +12,18 @@ import { Link, useParams } from 'react-router';
 import { ApiError } from '../../../lib/api-error.js';
 import { getRestaurantMenu } from '../api/catalog-api.js';
 import type { PublicMenuItem } from '../api/catalog-api.js';
+import { ClocheArt } from '../catalog-art.js';
 import { formatPrice } from '../format-price.js';
 
 type MenuState =
   | { kind: 'loading' }
-  | { kind: 'loaded'; restaurantName: string; restaurantId: string; categories: NonNullable<Awaited<ReturnType<typeof getRestaurantMenu>>>['categories'] }
+  | {
+      kind: 'loaded';
+      restaurantName: string;
+      restaurantId: string;
+      restaurantCuisine: string;
+      categories: NonNullable<Awaited<ReturnType<typeof getRestaurantMenu>>>['categories'];
+    }
   | { kind: 'not-found' }
   | { kind: 'error' };
 
@@ -35,6 +43,7 @@ export function RestaurantMenuScreen(): JSX.Element {
           kind: 'loaded',
           restaurantName: result.restaurant.name,
           restaurantId: result.restaurant.id,
+          restaurantCuisine: result.restaurant.cuisine,
           categories: result.categories,
         });
       })
@@ -90,9 +99,14 @@ export function RestaurantMenuScreen(): JSX.Element {
       <Link to="/" className="catalog-backlink">
         ← All restaurants
       </Link>
-      <div className="catalog-head">
+      <header className="menu-hero">
+        <p className="menu-hero-kicker">Today's menu</p>
         <h1 data-testid="menu-restaurant-name">{state.restaurantName}</h1>
-      </div>
+        <span className="menu-hero-chip">{state.restaurantCuisine}</span>
+        <span className="menu-hero-art" aria-hidden="true">
+          <ClocheArt className="w-32" />
+        </span>
+      </header>
 
       {state.categories.length === 0 ? (
         <div className="catalog-state" data-testid="menu-empty">
@@ -117,7 +131,7 @@ export function RestaurantMenuScreen(): JSX.Element {
 function MenuItemRow({ item, restaurantId }: { item: PublicMenuItem; restaurantId: string }): JSX.Element {
   return (
     <li className="menu-item" data-testid={`menu-item-${item.id}`}>
-      <div className="menu-item-text">
+      <div className="menu-item-line">
         <Link
           to={`/restaurants/${restaurantId}/dishes/${item.id}`}
           className="menu-item-name"
@@ -127,9 +141,10 @@ function MenuItemRow({ item, restaurantId }: { item: PublicMenuItem; restaurantI
         {!item.isAvailable && (
           <span className="menu-item-unavailable">Unavailable</span>
         )}
-        <p>{item.description}</p>
+        <span className="menu-item-leader" aria-hidden="true" />
+        <span className="menu-item-price">{formatPrice(item.pricePiastres)}</span>
       </div>
-      <span className="menu-item-price">{formatPrice(item.pricePiastres)}</span>
+      <p className="menu-item-desc">{item.description}</p>
     </li>
   );
 }

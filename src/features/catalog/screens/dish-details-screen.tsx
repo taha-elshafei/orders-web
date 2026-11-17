@@ -1,14 +1,16 @@
 /**
- * Dish details screen (T033) — US4: one dish's full details with its parent
- * restaurant (FR-005), reached from the menu (quickstart step 4). Public —
- * no guard (FR-003). Unknown dish / deactivated restaurant → the friendly
- * not-found state (FR-008).
+ * Dish details screen (T033) — US4: one dish's plate moment — art medallion,
+ * display title, big price, and the parent restaurant it comes from (FR-005),
+ * reached from the menu (quickstart step 4). Public — no guard (FR-003).
+ * Unknown dish / deactivated restaurant → the friendly not-found state
+ * (FR-008).
  */
 import { useCallback, useEffect, useState } from 'react';
 import type { JSX } from 'react';
 import { Link, useParams } from 'react-router';
 import { ApiError } from '../../../lib/api-error.js';
 import { getDishDetails } from '../api/catalog-api.js';
+import { CuisineArt, cuisineArtTone } from '../catalog-art.js';
 import { formatPrice } from '../format-price.js';
 
 type DishState =
@@ -90,24 +92,33 @@ export function DishDetailsScreen(): JSX.Element {
       </Link>
 
       <div className="dish-card">
-        <div className="dish-title">
-          <h1 data-testid="dish-name">{dish.name}</h1>
-          {!dish.isAvailable && (
-            <span className="menu-item-unavailable" data-testid="dish-unavailable">
-              Unavailable
-            </span>
-          )}
+        <div className="dish-hero">
+          <span className={`dish-hero-art ${cuisineArtTone(restaurant.cuisine)}`} aria-hidden="true">
+            <CuisineArt cuisine={restaurant.cuisine} />
+          </span>
+          <div>
+            <div className="dish-title">
+              <h1 data-testid="dish-name">{dish.name}</h1>
+              {!dish.isAvailable && (
+                <span className="menu-item-unavailable" data-testid="dish-unavailable">
+                  Unavailable
+                </span>
+              )}
+            </div>
+            <p className="dish-servedby">
+              Served by <strong data-testid="dish-restaurant-name">{restaurant.name}</strong> ·{' '}
+              {restaurant.cuisine}
+            </p>
+          </div>
         </div>
-        <p className="dish-description" data-testid="dish-description">
-          {dish.description}
-        </p>
-        <p className="dish-price" data-testid="dish-price">
-          {formatPrice(dish.pricePiastres)}
-        </p>
-        <p className="dish-restaurant">
-          Served by <strong data-testid="dish-restaurant-name">{restaurant.name}</strong> ·{' '}
-          {restaurant.cuisine}
-        </p>
+        <div className="dish-body">
+          <p className="dish-description" data-testid="dish-description">
+            {dish.description}
+          </p>
+          <p className="dish-price" data-testid="dish-price">
+            {formatPrice(dish.pricePiastres)}
+          </p>
+        </div>
       </div>
     </section>
   );

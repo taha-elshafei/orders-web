@@ -5,20 +5,28 @@
  * `bg-primary` / `text-danger`. The shared auth-screen classes live in one
  * `components` layer here — the per-screen CSS files are gone.
  */
+@import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700;9..144,900&display=swap');
 @import 'tailwindcss';
 
 @theme {
-  --color-bg: #f6f7f9;
+  /* One warm world across the product: paper page, cream plates (the auth
+     illustration's palette), Orders red. */
+  --color-bg: #faf5ec;
   --color-surface: #ffffff;
-  --color-ink: #1a1d21;
-  --color-muted: #5c6470;
+  --color-ink: #241f18;
+  --color-muted: #6b6154;
   --color-primary: #e23744; /* Orders brand-ish red */
   --color-primary-hover: #c92b38;
   --color-danger: #b3261e;
   --color-success: #1b7f4d;
-  --color-line: #d9dde3;
+  --color-line: #e7ddcc;
+  --color-cream: #fdf6ea;
+  --color-paper: #f4e9d8;
+  --color-leaf: #3f9142;
 
-  --shadow-card: 0 1px 3px rgb(26 29 33 / 0.1);
+  --font-display: 'Fraunces', Georgia, 'Times New Roman', serif;
+
+  --shadow-card: 0 1px 3px rgb(36 31 24 / 0.08), 0 8px 24px rgb(36 31 24 / 0.06);
 }
 
 * {
@@ -166,139 +174,231 @@ body {
     @apply cursor-pointer rounded-md border border-line bg-white px-3 py-1.5 text-sm font-semibold text-ink transition-colors hover:border-danger hover:text-danger focus:outline-2 focus:outline-offset-2 focus:outline-primary;
   }
 
-  /* ── Catalog browsing (001-catalog-browsing) ─────────────────────────── */
+  /* ── Catalog browsing (001-catalog-browsing) — the shopfront ────────────
+     One world with the auth panels: warm paper, Orders red, cream plate
+     tones, flat dish art, Fraunces display headings. */
 
   .catalog-screen {
-    @apply mx-auto w-full max-w-5xl px-4 py-8 md:py-10;
+    @apply mx-auto w-full max-w-5xl px-4 pb-16 pt-6 md:pt-8;
   }
 
-  .catalog-head h1 {
-    @apply text-3xl font-bold;
+  /* List hero — the appetite moment. */
+  .catalog-hero {
+    @apply relative overflow-hidden rounded-3xl border border-paper bg-gradient-to-br from-paper via-cream to-[#fbf1df] px-6 pt-10 pb-20 md:px-12 md:pt-14 md:pb-24;
   }
 
-  .catalog-head p {
-    @apply mt-1 text-sm text-muted;
+  .catalog-hero-kicker {
+    @apply inline-flex items-center gap-1.5 rounded-full border border-primary/20 bg-white/70 px-3 py-1 text-xs font-bold tracking-wide text-primary uppercase;
   }
 
-  .catalog-grid {
-    @apply mt-6 grid list-none gap-4 p-0 sm:grid-cols-2 lg:grid-cols-3;
+  .catalog-hero h1 {
+    @apply mt-4 max-w-xl font-display text-4xl leading-[1.05] font-black text-ink md:text-6xl;
   }
 
-  .catalog-card {
-    @apply flex h-full flex-col rounded-xl border border-line bg-surface p-5 text-ink shadow-card transition-colors hover:border-primary focus:outline-2 focus:outline-offset-2 focus:outline-primary;
+  .catalog-hero h1 em {
+    @apply text-primary not-italic;
   }
 
-  .catalog-card h2 {
-    @apply mt-2 text-lg font-bold;
+  .catalog-hero-sub {
+    @apply mt-4 max-w-md text-base text-muted md:text-lg;
   }
 
-  .catalog-card p {
-    @apply mt-1 text-sm text-muted;
+  .catalog-hero-art {
+    @apply pointer-events-none absolute top-1/2 -right-4 hidden -translate-y-1/2 lg:block;
   }
 
-  .catalog-cuisine {
-    @apply self-start rounded-full bg-primary/10 px-2.5 py-0.5 text-xs font-semibold text-primary;
-  }
-
-  .catalog-card-cta {
-    @apply mt-auto pt-4 text-sm font-semibold text-primary;
-  }
-
+  /* Floating search card — overlaps the hero's bottom edge. */
   .catalog-search {
-    @apply mt-6 flex gap-2;
+    @apply relative z-10 mx-auto -mt-10 flex max-w-2xl gap-2 rounded-2xl border border-line bg-surface p-2 shadow-card md:-mt-12;
   }
 
   .catalog-search input {
-    @apply w-full max-w-md rounded-md border border-line bg-white px-3 py-2 text-base outline-none focus:border-primary focus:ring-2 focus:ring-primary/20;
+    @apply w-full rounded-xl border-0 bg-cream/60 px-4 py-3 text-base outline-none placeholder:text-muted/70 focus:bg-cream focus:ring-2 focus:ring-primary/30;
   }
 
   .catalog-search button {
-    @apply mt-0 cursor-pointer rounded-md bg-primary px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-primary-hover focus:outline-2 focus:outline-offset-2 focus:outline-primary;
+    @apply cursor-pointer rounded-xl bg-primary px-6 py-3 text-sm font-bold text-white transition-colors hover:bg-primary-hover focus:outline-2 focus:outline-offset-2 focus:outline-primary;
+  }
+
+  /* Cards — little restaurant tables with a dish painted on the wall. */
+  .catalog-grid {
+    @apply mt-10 grid list-none gap-6 p-0 sm:grid-cols-2 lg:grid-cols-3;
+  }
+
+  .catalog-card {
+    @apply relative flex h-full flex-col overflow-hidden rounded-2xl border border-line/70 bg-surface no-underline shadow-card transition-all duration-200 hover:-translate-y-1 hover:shadow-[0_16px_40px_rgb(36_31_24/0.16)] focus:outline-2 focus:outline-offset-2 focus:outline-primary;
+  }
+
+  .catalog-card-art {
+    @apply relative flex h-32 items-center justify-center border-b border-line/50;
+  }
+
+  .catalog-card-art svg {
+    @apply size-20 drop-shadow-sm transition-transform duration-300;
+  }
+
+  .catalog-card:hover .catalog-card-art svg {
+    @apply scale-110 -rotate-3;
+  }
+
+  .catalog-cuisine {
+    @apply absolute -bottom-3 left-4 rounded-full border border-line/60 bg-white px-3 py-1 text-xs font-bold text-ink shadow-card;
+  }
+
+  .catalog-card-body {
+    @apply flex flex-1 flex-col gap-1 p-5 pt-7;
+  }
+
+  .catalog-card h2 {
+    @apply font-display text-xl font-bold text-ink;
+  }
+
+  .catalog-card > .catalog-card-body > p {
+    @apply text-sm leading-relaxed text-muted;
   }
 
   .catalog-dish-hits {
-    @apply pt-3 text-xs text-muted;
+    @apply pt-2 text-xs font-medium text-leaf;
   }
 
   .catalog-dish-chip {
-    @apply mr-1 inline-block rounded-full bg-success/10 px-2 py-0.5 text-xs font-semibold text-success;
+    @apply mr-1 inline-block rounded-full bg-leaf/10 px-2 py-0.5 text-xs font-bold text-leaf;
   }
 
+  .catalog-card-cta {
+    @apply mt-auto flex items-center gap-1 pt-4 text-sm font-bold text-primary transition-transform duration-200;
+  }
+
+  .catalog-card:hover .catalog-card-cta {
+    @apply translate-x-0.5;
+  }
+
+  /* States — cream panels, never raw errors. */
   .catalog-state {
-    @apply mt-8 rounded-xl border border-line bg-surface p-8 text-center text-sm text-muted;
+    @apply mt-10 rounded-2xl border border-line/70 bg-cream/70 px-8 py-12 text-center text-sm text-muted;
   }
 
   .catalog-state button {
-    @apply mx-auto mt-4 cursor-pointer rounded-md bg-primary px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-primary-hover focus:outline-2 focus:outline-offset-2 focus:outline-primary;
+    @apply mx-auto mt-5 cursor-pointer rounded-xl bg-primary px-5 py-2.5 text-sm font-bold text-white transition-colors hover:bg-primary-hover focus:outline-2 focus:outline-offset-2 focus:outline-primary;
   }
 
-  /* Restaurant menu (US2) — grouped by category, EGP prices, availability. */
+  .catalog-state a {
+    @apply mt-5 inline-block rounded-xl bg-primary px-5 py-2.5 text-sm font-bold text-white no-underline transition-colors hover:bg-primary-hover;
+  }
+
+  /* Restaurant menu — a real menu: warm banner, course rules, dotted
+     price leaders, availability badges. */
   .catalog-backlink {
-    @apply inline-block text-sm font-medium text-muted hover:text-primary;
+    @apply inline-flex items-center gap-1 text-sm font-semibold text-muted no-underline transition-colors hover:text-primary;
+  }
+
+  .menu-hero {
+    @apply relative mt-4 overflow-hidden rounded-3xl border border-paper bg-gradient-to-br from-paper via-cream to-[#fbf1df] px-6 py-8 md:px-10 md:py-10;
+  }
+
+  .menu-hero-kicker {
+    @apply text-xs font-bold tracking-wide text-primary uppercase;
+  }
+
+  .menu-hero h1 {
+    @apply mt-1 font-display text-3xl font-black text-ink md:text-5xl;
+  }
+
+  .menu-hero-chip {
+    @apply mt-3 inline-block rounded-full bg-primary px-3 py-1 text-xs font-bold text-white;
+  }
+
+  .menu-hero-art {
+    @apply pointer-events-none absolute right-8 bottom-3 hidden md:block;
   }
 
   .menu-category {
-    @apply mt-8;
+    @apply mt-10;
   }
 
   .menu-category h2 {
-    @apply border-b border-line pb-2 text-lg font-bold;
+    @apply font-display text-2xl font-bold text-ink;
+  }
+
+  .menu-category h2::after {
+    content: '';
+    @apply mt-2 block h-0.5 w-10 rounded-full bg-primary;
   }
 
   .menu-items {
-    @apply m-0 list-none p-0;
+    @apply m-0 mt-4 list-none p-0;
   }
 
   .menu-item {
-    @apply flex items-start justify-between gap-4 border-b border-line/60 py-4 last:border-0;
+    @apply flex flex-col gap-1 border-b border-line/60 py-4 last:border-0;
+  }
+
+  .menu-item-line {
+    @apply flex flex-wrap items-baseline gap-x-2 gap-y-1;
   }
 
   .menu-item-name {
-    @apply text-base font-semibold text-ink no-underline transition-colors hover:text-primary;
+    @apply text-base font-bold text-ink no-underline transition-colors hover:text-primary;
   }
 
-  .menu-item-name + .menu-item-unavailable {
-    @apply ml-2;
+  .menu-item-leader {
+    @apply mx-1 hidden min-w-8 flex-1 border-b-2 border-dotted border-line md:block;
   }
 
   .menu-item-unavailable {
-    @apply inline-block rounded-full bg-danger/10 px-2 py-0.5 text-xs font-semibold text-danger align-middle;
+    @apply inline-block rounded-full bg-danger/10 px-2 py-0.5 align-middle text-xs font-bold text-danger;
   }
 
-  .menu-item p {
-    @apply mt-0.5 text-sm text-muted;
+  .menu-item-desc {
+    @apply m-0 text-sm text-muted;
   }
 
   .menu-item-price {
-    @apply shrink-0 text-sm font-bold;
+    @apply shrink-0 text-base font-black tabular-nums text-ink;
   }
 
-  /* Dish details (US4) — one dish with its parent restaurant (R7). */
+  /* Dish details — the plate moment. */
   .dish-card {
-    @apply mt-6 rounded-xl border border-line bg-surface p-6 shadow-card;
+    @apply relative mt-4 overflow-hidden rounded-3xl border border-line/70 bg-surface shadow-card;
+  }
+
+  .dish-hero {
+    @apply relative flex items-center gap-5 overflow-hidden bg-gradient-to-br from-paper via-cream to-[#fbf1df] px-6 py-8 md:gap-6 md:px-10;
+  }
+
+  .dish-hero-art {
+    @apply flex size-24 shrink-0 items-center justify-center rounded-2xl border border-line/60 bg-white/80 shadow-card md:size-28;
+  }
+
+  .dish-hero-art svg {
+    @apply size-14 md:size-16;
+  }
+
+  .dish-hero h1 {
+    @apply font-display text-3xl font-black text-ink md:text-4xl;
   }
 
   .dish-title {
     @apply flex flex-wrap items-center gap-2;
   }
 
-  .dish-title h1 {
-    @apply text-2xl font-bold;
+  .dish-servedby {
+    @apply mt-2 text-sm text-muted;
+  }
+
+  .dish-servedby strong {
+    @apply font-bold text-ink;
+  }
+
+  .dish-body {
+    @apply flex flex-wrap items-end justify-between gap-6 p-6 md:p-10;
   }
 
   .dish-description {
-    @apply mt-1 text-sm text-muted;
+    @apply m-0 max-w-lg text-base leading-relaxed text-muted;
   }
 
   .dish-price {
-    @apply mt-4 text-lg font-bold;
-  }
-
-  .dish-restaurant {
-    @apply mt-4 text-sm text-muted;
-  }
-
-  .dish-restaurant strong {
-    @apply font-semibold text-ink;
+    @apply m-0 font-display text-3xl font-black tabular-nums text-primary;
   }
 }
