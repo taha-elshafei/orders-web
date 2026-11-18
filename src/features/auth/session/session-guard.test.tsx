@@ -11,7 +11,10 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AppRoutes } from '../../../app/routes.js';
 import * as authApi from '../api/auth-api.js';
 import * as catalogApi from '../../catalog/api/catalog-api.js';
+import * as cartApi from '../../cart/api/cart-api.js';
+import type { CartSummary } from '../../cart/api/cart-api.js';
 import { SessionProvider } from './session-context.js';
+import { CartProvider } from '../../cart/cart-context.js';
 
 vi.mock('../api/auth-api.js', () => ({
   refresh: vi.fn(),
@@ -24,9 +27,18 @@ vi.mock('../../catalog/api/catalog-api.js', () => ({
   listRestaurants: vi.fn(),
 }));
 
+// T016/T017: AppRoutes now renders inside CartProvider (the header badge);
+// its API calls are stubbed like the auth ones above.
+vi.mock('../../cart/api/cart-api.js', () => ({
+  getCart: vi.fn(),
+}));
+
 const mockedRefresh = vi.mocked(authApi.refresh);
 const mockedMe = vi.mocked(authApi.me);
 const mockedListRestaurants = vi.mocked(catalogApi.listRestaurants);
+const mockedGetCart = vi.mocked(cartApi.getCart);
+
+const EMPTY_CART: CartSummary = { restaurant: null, lines: [], totalPiastres: 0 };
 
 beforeEach(() => {
   vi.resetAllMocks();
@@ -36,13 +48,16 @@ beforeEach(() => {
     pageSize: 20,
     total: 0,
   });
+  mockedGetCart.mockResolvedValue(EMPTY_CART);
 });
 
 function renderAt(path: string): void {
   render(
     <MemoryRouter initialEntries={[path]}>
       <SessionProvider>
-        <AppRoutes />
+        <CartProvider>
+          <AppRoutes />
+        </CartProvider>
       </SessionProvider>
     </MemoryRouter>,
   );

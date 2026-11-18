@@ -2,6 +2,8 @@
 // The catalog-api module is stubbed at the module boundary; real-network
 // behavior is the Playwright E2E's job. States: grouped menu, unavailable
 // badge, empty menu, not-found, error+retry (from US2's story + contracts).
+// T018 additions: per-item add-to-cart (US1) — available items offer a quick
+// add, unavailable items do not, signed-out → sign-in redirect.
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router';
@@ -9,13 +11,33 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from '../../../lib/api-error.js';
 import * as catalogApi from '../api/catalog-api.js';
 import type { RestaurantMenuResult } from '../api/catalog-api.js';
+import type { CartSummary } from '../../cart/api/cart-api.js';
+import * as cartApi from '../../cart/api/cart-api.js';
+import * as cartContext from '../../cart/cart-context.js';
+import * as sessionContext from '../../auth/session/session-context.js';
+import type { SessionValue } from '../../auth/session/session-context.js';
 import { RestaurantMenuScreen } from './restaurant-menu-screen.js';
 
 vi.mock('../api/catalog-api.js', () => ({
   getRestaurantMenu: vi.fn(),
 }));
 
+vi.mock('../../cart/api/cart-api.js', () => ({
+  addLine: vi.fn(),
+}));
+
+vi.mock('../../auth/session/session-context.js', () => ({
+  useSession: vi.fn(),
+}));
+
+vi.mock('../../cart/cart-context.js', () => ({
+  useCart: vi.fn(),
+}));
+
 const mocked = vi.mocked(catalogApi.getRestaurantMenu);
+const addLineMock = vi.mocked(cartApi.addLine);
+const useSessionMock = vi.mocked(sessionContext.useSession);
+const useCartMock = vi.mocked(cartContext.useCart);
 
 const RESTAURANT_ID = 'eeeeeeee-1111-4111-8111-111111111111';
 
@@ -63,14 +85,40 @@ function renderMenu(id = RESTAURANT_ID): void {
     <MemoryRouter initialEntries={[`/restaurants/${id}`]}>
       <Routes>
         <Route path="/restaurants/:id" element={<RestaurantMenuScreen />} />
+        <Route path="/login" element={<section data-testid="login-stub">login</section>} />
         <Route path="/" element={<section data-testid="home-stub">home</section>} />
       </Routes>
     </MemoryRouter>,
   );
 }
 
+const refreshMock = vi.fn();
+
+function stubSession(status: SessionValue['status']): void {
+  useSessionMock.mockReturnValue({
+    status,
+    user:
+      status === 'signed-in'
+        ? { id: 'u1', name: 'Amira', email: 'a@x.dev', role: 'customer', emailVerified: true }
+        : null,
+    notice: null,
+    signIn: vi.fn(),
+    signOut: vi.fn().mockResolvedValue(undefined),
+    sessionEnded: vi.fn(),
+    dismissNotice: vi.fn(),
+  });
+}
+
+const EMPTY_CART: CartSummary = { restaurant: null, lines: [], totalPiastres: 0 };
+
 beforeEach(() => {
   vi.resetAllMocks();
+  // Screens read the session + cart badge contexts directly; default to a
+  // signed-in customer with a clean badge — individual tests override.
+  stubSession('signed-in');
+  refreshMock.mockResolvedValue(undefined);
+  useCartMock.mockReturnValue({ count: 0, refresh: refreshMock, reset: vi.fn() });
+  addLineMock.mockResolvedValue(EMPTY_CART);
 });
 
 describe('restaurant menu screen', () => {
@@ -167,5 +215,64 @@ describe('restaurant menu screen', () => {
       expect(screen.getByTestId('menu-restaurant-name')).toBeInTheDocument(),
     );
     expect(screen.queryByTestId('menu-error')).not.toBeInTheDocument();
+  });
+});
+
+describe('restaurant menu — add to cart (T018, US1)', () => {
+  const LENTIL_ID = 'eeeeeeee-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+  const KOSHARY_ID = 'eeeeeeee-dddd-4ddd-8ddd-dddddddddddd';
+
+  it('offers a quick add for available items (quantity 1) and refreshes the badge (FR-002)', async () => {
+    mocked.mockResolvedValue(menu);
+    renderMenu();
+
+    await userEvent.click(await screen.findByTestId(`menu-item-add-${LENTIL_ID}`));
+
+    await waitFor(() =>
+      expect(addLineMock).toHaveBeenCalledWith({
+        dishId: LENTIL_ID,
+        quantity: 1,
+        replaceRestaurant: false,
+      }),
+    );
+    expect(refreshMock).toHaveBeenCalled(); // badge refresh after every mutation (T016)
+    expect(await screen.findByTestId('menu-item-added')).toHaveTextContent(/added to cart/i);
+  });
+
+  it('offers NO add control for unavailable items (FR-007)', async () => {
+    mocked.mockResolvedValue(menu);
+    renderMenu();
+
+    await screen.findByTestId(`menu-item-${KOSHARY_ID}`);
+    expect(screen.queryByTestId(`menu-item-add-${KOSHARY_ID}`)).not.toBeInTheDocument();
+  });
+
+  it('redirects a signed-out visitor to sign-in when they attempt to add (FR-001)', async () => {
+    stubSession('signed-out');
+    mocked.mockResolvedValue(menu);
+    renderMenu();
+
+    await userEvent.click(await screen.findByTestId(`menu-item-add-${LENTIL_ID}`));
+
+    expect(await screen.findByTestId('login-stub')).toBeInTheDocument();
+    expect(addLineMock).not.toHaveBeenCalled();
+  });
+
+  it('surfaces the server error message inline when the add is refused', async () => {
+    mocked.mockResolvedValue(menu);
+    addLineMock.mockRejectedValue(
+      new ApiError(
+        'CART_RESTAURANT_CONFLICT',
+        'Your cart has dishes from another restaurant.',
+      ),
+    );
+    renderMenu();
+
+    await userEvent.click(await screen.findByTestId(`menu-item-add-${LENTIL_ID}`));
+
+    expect(await screen.findByTestId('menu-item-error')).toHaveTextContent(
+      /another restaurant/i,
+    );
+    expect(refreshMock).not.toHaveBeenCalled();
   });
 });

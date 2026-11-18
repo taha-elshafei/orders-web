@@ -2,6 +2,7 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router';
 import { AppRoutes } from './app/routes.js';
+import { CartProvider } from './features/cart/cart-context.js';
 import { SessionProvider } from './features/auth/session/session-context.js';
 import './styles/global.css';
 
@@ -12,7 +13,9 @@ createRoot(container).render(
   <StrictMode>
     <BrowserRouter>
       <SessionProvider>
-        <AppRoutes />
+        <CartProvider>
+          <AppRoutes />
+        </CartProvider>
       </SessionProvider>
     </BrowserRouter>
   </StrictMode>,

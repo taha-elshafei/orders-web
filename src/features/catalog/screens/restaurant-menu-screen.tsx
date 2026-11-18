@@ -4,12 +4,18 @@
  * formatted EGP from integer piastres, unavailable items visible but marked
  * (FR-004/FR-005). Public — no guard (FR-003). Unknown/deactivated
  * restaurant → the friendly not-found state (FR-008). Each item links to
- * its dish-details page (US4 entry point, quickstart step 4).
+ * its dish-details page (US4 entry point, quickstart step 4). US1 (T017):
+ * available items carry a quick "Add" (quantity 1) that refreshes the badge;
+ * unavailable items offer NO add (FR-007); a signed-out visitor is
+ * redirected to sign-in (FR-001).
  */
 import { useCallback, useEffect, useState } from 'react';
 import type { JSX } from 'react';
-import { Link, useParams } from 'react-router';
+import { Link, useNavigate, useParams } from 'react-router';
 import { ApiError } from '../../../lib/api-error.js';
+import { useSession } from '../../auth/session/session-context.js';
+import { useCart } from '../../cart/cart-context.js';
+import { addLine } from '../../cart/api/cart-api.js';
 import { getRestaurantMenu } from '../api/catalog-api.js';
 import type { PublicMenuItem } from '../api/catalog-api.js';
 import { ClocheArt } from '../catalog-art.js';
@@ -128,7 +134,39 @@ export function RestaurantMenuScreen(): JSX.Element {
   );
 }
 
+type MenuAddFeedback = { kind: 'added' } | { kind: 'error'; message: string } | null;
+
 function MenuItemRow({ item, restaurantId }: { item: PublicMenuItem; restaurantId: string }): JSX.Element {
+  const navigate = useNavigate();
+  const session = useSession();
+  const cart = useCart();
+  const [adding, setAdding] = useState(false);
+  const [feedback, setFeedback] = useState<MenuAddFeedback>(null);
+
+  /** US1 quick add (quantity 1): signed-out → sign-in redirect (FR-001);
+   *  success refreshes the badge; refusals surface their message inline. */
+  const handleAdd = (): void => {
+    if (!item.isAvailable || adding) return;
+    if (session.status !== 'signed-in') {
+      void navigate('/login');
+      return;
+    }
+    setAdding(true);
+    setFeedback(null);
+    addLine({ dishId: item.id, quantity: 1, replaceRestaurant: false })
+      .then(() => cart.refresh().then(() => setFeedback({ kind: 'added' })))
+      .catch((error: unknown) => {
+        setFeedback({
+          kind: 'error',
+          message:
+            error instanceof ApiError
+              ? error.message
+              : 'Cannot add to the cart right now. Please try again.',
+        });
+      })
+      .finally(() => setAdding(false));
+  };
+
   return (
     <li className="menu-item" data-testid={`menu-item-${item.id}`}>
       <div className="menu-item-line">
@@ -143,8 +181,30 @@ function MenuItemRow({ item, restaurantId }: { item: PublicMenuItem; restaurantI
         )}
         <span className="menu-item-leader" aria-hidden="true" />
         <span className="menu-item-price">{formatPrice(item.pricePiastres)}</span>
+        {item.isAvailable && (
+          <button
+            type="button"
+            className="menu-item-add"
+            data-testid={`menu-item-add-${item.id}`}
+            aria-label={`Add ${item.name} to cart`}
+            disabled={adding}
+            onClick={handleAdd}
+          >
+            {adding ? 'Adding…' : 'Add'}
+          </button>
+        )}
       </div>
       <p className="menu-item-desc">{item.description}</p>
+      {feedback?.kind === 'added' && (
+        <p className="add-feedback" data-kind="added" data-testid="menu-item-added" role="status">
+          Added to cart.
+        </p>
+      )}
+      {feedback?.kind === 'error' && (
+        <p className="add-feedback" data-kind="error" data-testid="menu-item-error" role="alert">
+          {feedback.message}
+        </p>
+      )}
     </li>
   );
 }

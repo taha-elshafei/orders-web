@@ -401,4 +401,59 @@ body {
   .dish-price {
     @apply m-0 font-display text-3xl font-black tabular-nums text-primary;
   }
+
+  /* Add to cart + header badge (003-cart-ordering US1). */
+  .dish-add {
+    @apply mt-2 flex w-full flex-wrap items-center gap-3;
+  }
+
+  .add-qty {
+    @apply inline-flex items-center rounded-md border border-line bg-white;
+  }
+
+  .add-qty button {
+    @apply cursor-pointer border-0 bg-transparent px-3 py-2 text-lg font-bold leading-none text-ink transition-colors hover:text-primary focus:outline-2 focus:outline-offset-2 focus:outline-primary;
+  }
+
+  .add-qty input {
+    @apply w-14 border-0 bg-transparent p-0 text-center text-base font-bold tabular-nums outline-none;
+  }
+
+  .add-qty input::-webkit-inner-spin-button,
+  .add-qty input::-webkit-outer-spin-button {
+    appearance: none;
+    margin: 0;
+  }
+
+  .add-btn {
+    @apply cursor-pointer rounded-md bg-primary px-5 py-2.5 text-sm font-bold text-white transition-colors hover:bg-primary-hover focus:outline-2 focus:outline-offset-2 focus:outline-primary disabled:cursor-default disabled:opacity-60;
+  }
+
+  .add-feedback {
+    @apply text-sm font-semibold;
+  }
+
+  .add-feedback[data-kind='added'] {
+    @apply text-success;
+  }
+
+  .add-feedback[data-kind='error'] {
+    @apply text-danger;
+  }
+
+  .menu-item-add {
+    @apply shrink-0 cursor-pointer rounded-md border border-primary bg-transparent px-2.5 py-1 text-xs font-bold text-primary transition-colors hover:bg-primary hover:text-white focus:outline-2 focus:outline-offset-2 focus:outline-primary disabled:cursor-default disabled:opacity-60;
+  }
+
+  .cart-link {
+    @apply inline-flex items-center gap-1.5 rounded-md border border-line bg-white px-3 py-1.5 text-sm font-semibold text-ink no-underline transition-colors hover:border-primary hover:text-primary;
+  }
+
+  .cart-link svg {
+    @apply size-4 fill-current;
+  }
+
+  .cart-badge-count {
+    @apply inline-flex min-w-5 items-center justify-center rounded-full bg-primary px-1.5 py-0.5 text-xs font-bold text-white;
+  }
 }

@@ -3,12 +3,17 @@
  * display title, big price, and the parent restaurant it comes from (FR-005),
  * reached from the menu (quickstart step 4). Public — no guard (FR-003).
  * Unknown dish / deactivated restaurant → the friendly not-found state
- * (FR-008).
+ * (FR-008). US1 (T017): a quantity stepper + "Add to cart" for AVAILABLE
+ * dishes — a signed-out visitor is redirected to sign-in on add (FR-001),
+ * never an error screen; every successful add refreshes the badge (D9).
  */
 import { useCallback, useEffect, useState } from 'react';
 import type { JSX } from 'react';
-import { Link, useParams } from 'react-router';
+import { Link, useNavigate, useParams } from 'react-router';
 import { ApiError } from '../../../lib/api-error.js';
+import { useSession } from '../../auth/session/session-context.js';
+import { useCart } from '../../cart/cart-context.js';
+import { addLine } from '../../cart/api/cart-api.js';
 import { getDishDetails } from '../api/catalog-api.js';
 import { CuisineArt, cuisineArtTone } from '../catalog-art.js';
 import { formatPrice } from '../format-price.js';
@@ -19,9 +24,17 @@ type DishState =
   | { kind: 'not-found' }
   | { kind: 'error' };
 
+type AddFeedback = { kind: 'added' } | { kind: 'error'; message: string } | null;
+
 export function DishDetailsScreen(): JSX.Element {
   const { itemId } = useParams<{ itemId: string }>();
+  const navigate = useNavigate();
+  const session = useSession();
+  const cart = useCart();
   const [state, setState] = useState<DishState>({ kind: 'loading' });
+  const [quantity, setQuantity] = useState(1);
+  const [adding, setAdding] = useState(false);
+  const [feedback, setFeedback] = useState<AddFeedback>(null);
 
   const load = useCallback((): void => {
     if (typeof itemId !== 'string' || itemId.length === 0) {
@@ -29,6 +42,8 @@ export function DishDetailsScreen(): JSX.Element {
       return;
     }
     setState({ kind: 'loading' });
+    setQuantity(1); // a fresh dish starts a fresh choice
+    setFeedback(null);
     getDishDetails(itemId)
       .then((result) => {
         setState({ kind: 'loaded', dish: result.dish, restaurant: result.restaurant });
@@ -45,6 +60,36 @@ export function DishDetailsScreen(): JSX.Element {
   useEffect(() => {
     load();
   }, [load]);
+
+  /** US1 add flow (FR-001/002/007): signed-out → sign-in redirect (never an
+   *  error screen); out-of-range quantities are refused locally without an
+   *  API call (never silently coerced — FR-008's spirit); a success refreshes
+   *  the badge; a server refusal surfaces its friendly message. */
+  const handleAdd = (): void => {
+    if (state.kind !== 'loaded' || !state.dish.isAvailable || adding) return;
+    if (session.status !== 'signed-in') {
+      void navigate('/login');
+      return;
+    }
+    if (!Number.isInteger(quantity) || quantity < 1 || quantity > 99) {
+      setFeedback({ kind: 'error', message: 'Quantity must be between 1 and 99.' });
+      return;
+    }
+    setAdding(true);
+    setFeedback(null);
+    addLine({ dishId: state.dish.id, quantity, replaceRestaurant: false })
+      .then(() => cart.refresh().then(() => setFeedback({ kind: 'added' })))
+      .catch((error: unknown) => {
+        setFeedback({
+          kind: 'error',
+          message:
+            error instanceof ApiError
+              ? error.message
+              : 'Cannot add to the cart right now. Please try again.',
+        });
+      })
+      .finally(() => setAdding(false));
+  };
 
   if (state.kind === 'not-found') {
     return (
@@ -118,6 +163,54 @@ export function DishDetailsScreen(): JSX.Element {
           <p className="dish-price" data-testid="dish-price">
             {formatPrice(dish.pricePiastres)}
           </p>
+          {dish.isAvailable && (
+            <div className="dish-add">
+              <div className="add-qty">
+                <button
+                  type="button"
+                  aria-label="Decrease quantity"
+                  onClick={() => setQuantity((q) => Math.max(1, q - 1))}
+                >
+                  −
+                </button>
+                <input
+                  data-testid="add-quantity"
+                  aria-label="Quantity"
+                  type="number"
+                  min={1}
+                  max={99}
+                  value={quantity}
+                  onChange={(event) => setQuantity(Number(event.target.value))}
+                />
+                <button
+                  type="button"
+                  aria-label="Increase quantity"
+                  onClick={() => setQuantity((q) => Math.min(99, q + 1))}
+                >
+                  +
+                </button>
+              </div>
+              <button
+                type="button"
+                className="add-btn"
+                data-testid="add-to-cart"
+                disabled={adding}
+                onClick={handleAdd}
+              >
+                {adding ? 'Adding…' : 'Add to cart'}
+              </button>
+              {feedback?.kind === 'added' && (
+                <p className="add-feedback" data-kind="added" data-testid="add-feedback" role="status">
+                  Added to cart.
+                </p>
+              )}
+              {feedback?.kind === 'error' && (
+                <p className="add-feedback" data-kind="error" data-testid="add-feedback" role="alert">
+                  {feedback.message}
+                </p>
+              )}
+            </div>
+          )}
         </div>
       </div>
     </section>
