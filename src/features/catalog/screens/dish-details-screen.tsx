@@ -14,6 +14,7 @@ import { ApiError } from '../../../lib/api-error.js';
 import { useSession } from '../../auth/session/session-context.js';
 import { useCart } from '../../cart/cart-context.js';
 import { addLine } from '../../cart/api/cart-api.js';
+import { ReplaceCartPrompt } from '../../cart/replace-cart-prompt.js';
 import { getDishDetails } from '../api/catalog-api.js';
 import { CuisineArt, cuisineArtTone } from '../catalog-art.js';
 import { formatPrice } from '../format-price.js';
@@ -24,7 +25,12 @@ type DishState =
   | { kind: 'not-found' }
   | { kind: 'error' };
 
-type AddFeedback = { kind: 'added' } | { kind: 'error'; message: string } | null;
+type AddFeedback =
+  | { kind: 'added' }
+  | { kind: 'error'; message: string }
+  /** CART_RESTAURANT_CONFLICT — the keep-or-replace decision (T021, FR-003). */
+  | { kind: 'conflict'; message: string }
+  | null;
 
 export function DishDetailsScreen(): JSX.Element {
   const { itemId } = useParams<{ itemId: string }>();
@@ -64,8 +70,19 @@ export function DishDetailsScreen(): JSX.Element {
   /** US1 add flow (FR-001/002/007): signed-out → sign-in redirect (never an
    *  error screen); out-of-range quantities are refused locally without an
    *  API call (never silently coerced — FR-008's spirit); a success refreshes
-   *  the badge; a server refusal surfaces its friendly message. */
+   *  the badge; a cross-restaurant conflict opens the keep-or-replace prompt
+   *  (T021); any other refusal surfaces its friendly message. */
   const handleAdd = (): void => {
+    void attemptAdd(false);
+  };
+
+  /** The prompt's "start a new basket" decision — the SAME add, retried
+   *  with replaceRestaurant: true (the server then swaps atomically, D4). */
+  const handleReplace = (): void => {
+    void attemptAdd(true);
+  };
+
+  const attemptAdd = (replaceRestaurant: boolean): void => {
     if (state.kind !== 'loaded' || !state.dish.isAvailable || adding) return;
     if (session.status !== 'signed-in') {
       void navigate('/login');
@@ -77,9 +94,21 @@ export function DishDetailsScreen(): JSX.Element {
     }
     setAdding(true);
     setFeedback(null);
-    addLine({ dishId: state.dish.id, quantity, replaceRestaurant: false })
+    addLine({ dishId: state.dish.id, quantity, replaceRestaurant })
       .then(() => cart.refresh().then(() => setFeedback({ kind: 'added' })))
       .catch((error: unknown) => {
+        if (
+          error instanceof ApiError &&
+          error.code === 'CART_RESTAURANT_CONFLICT'
+        ) {
+          // The server names the cart's current restaurant in its details —
+          // show that verbatim in the decision prompt; nothing was mutated.
+          setFeedback({
+            kind: 'conflict',
+            message: error.details[0]?.message ?? error.message,
+          });
+          return;
+        }
         setFeedback({
           kind: 'error',
           message:
@@ -208,6 +237,14 @@ export function DishDetailsScreen(): JSX.Element {
                 <p className="add-feedback" data-kind="error" data-testid="add-feedback" role="alert">
                   {feedback.message}
                 </p>
+              )}
+              {feedback?.kind === 'conflict' && (
+                <ReplaceCartPrompt
+                  message={feedback.message}
+                  onReplace={handleReplace}
+                  onKeep={() => setFeedback(null)}
+                  busy={adding}
+                />
               )}
             </div>
           )}

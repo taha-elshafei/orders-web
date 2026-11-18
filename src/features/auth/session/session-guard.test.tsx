@@ -112,4 +112,14 @@ describe('route guards (FR-009 + public home)', () => {
     expect(screen.queryByRole('heading', { name: 'Sign in' })).not.toBeInTheDocument();
     expect(screen.queryByTestId('header-user-name')).not.toBeInTheDocument();
   });
+
+  it('redirects a signed-out visitor from /cart to /login (US2, FR-001)', async () => {
+    mockedRefresh.mockRejectedValue(new Error('no session'));
+
+    renderAt('/cart');
+
+    // Never an error screen — the cart is signed-in-only, so sign-in it is.
+    expect(await screen.findByRole('heading', { name: 'Welcome back' })).toBeInTheDocument();
+    expect(screen.queryByTestId('cart-screen')).not.toBeInTheDocument();
+  });
 });

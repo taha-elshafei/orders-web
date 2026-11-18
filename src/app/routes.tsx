@@ -13,7 +13,8 @@ import { VerifyScreen } from '../features/auth/screens/verify-screen.js';
 import { RestaurantsListScreen } from '../features/catalog/screens/restaurants-list-screen.js';
 import { RestaurantMenuScreen } from '../features/catalog/screens/restaurant-menu-screen.js';
 import { DishDetailsScreen } from '../features/catalog/screens/dish-details-screen.js';
-import { AppShell, RequireSignedOut } from './session-guard.js';
+import { CartScreen } from '../features/cart/screens/cart-screen.js';
+import { AppShell, RequireSignedIn, RequireSignedOut } from './session-guard.js';
 
 export function AppRoutes(): JSX.Element {
   return (
@@ -54,6 +55,16 @@ export function AppRoutes(): JSX.Element {
         <Route path="/" element={<RestaurantsListScreen />} />
         <Route path="/restaurants/:id" element={<RestaurantMenuScreen />} />
         <Route path="/restaurants/:id/dishes/:itemId" element={<DishDetailsScreen />} />
+        {/* US2: the cart is signed-in-only (FR-001) — signed-out visitors are
+            redirected to /login, never an error screen. */}
+        <Route
+          path="/cart"
+          element={
+            <RequireSignedIn>
+              <CartScreen />
+            </RequireSignedIn>
+          }
+        />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>
     </Routes>

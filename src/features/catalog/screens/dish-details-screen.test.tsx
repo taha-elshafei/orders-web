@@ -232,12 +232,32 @@ describe('dish details — add to cart (T018, US1)', () => {
     expect(addLineMock).not.toHaveBeenCalled();
   });
 
-  it('surfaces the server error message instead of refreshing the badge', async () => {
+  it('surfaces a non-conflict server error instead of refreshing the badge', async () => {
+    mocked.mockResolvedValue(available);
+    addLineMock.mockRejectedValue(
+      new ApiError('DISH_UNAVAILABLE', 'That dish is sold out right now.'),
+    );
+    renderDish();
+
+    await screen.findByTestId('dish-name');
+    await userEvent.click(screen.getByTestId('add-to-cart'));
+
+    expect(await screen.findByTestId('add-feedback')).toHaveTextContent(/sold out/i);
+    expect(refreshMock).not.toHaveBeenCalled();
+  });
+
+  it('offers replace-or-keep when the cart holds another restaurant\u2019s dishes (FR-003, T021)', async () => {
     mocked.mockResolvedValue(available);
     addLineMock.mockRejectedValue(
       new ApiError(
         'CART_RESTAURANT_CONFLICT',
         'Your cart has dishes from another restaurant.',
+        [
+          {
+            field: 'dishId',
+            message: 'Cart currently holds dishes from El Shafei Kitchen.',
+          },
+        ],
       ),
     );
     renderDish();
@@ -245,9 +265,68 @@ describe('dish details — add to cart (T018, US1)', () => {
     await screen.findByTestId('dish-name');
     await userEvent.click(screen.getByTestId('add-to-cart'));
 
-    expect(await screen.findByTestId('add-feedback')).toHaveTextContent(
-      /another restaurant/i,
+    const prompt = await screen.findByTestId('replace-cart-prompt');
+    expect(prompt).toHaveTextContent('El Shafei Kitchen'); // names the cart's restaurant
+    expect(addLineMock).toHaveBeenCalledOnce(); // the refusal — nothing more
+    expect(refreshMock).not.toHaveBeenCalled(); // the cart is UNCHANGED
+  });
+
+  it('replace confirms: the add retries with replaceRestaurant: true and the badge refreshes', async () => {
+    mocked.mockResolvedValue(available);
+    addLineMock
+      .mockRejectedValueOnce(
+        new ApiError(
+          'CART_RESTAURANT_CONFLICT',
+          'Your cart has dishes from another restaurant.',
+          [
+            {
+              field: 'dishId',
+              message: 'Cart currently holds dishes from El Shafei Kitchen.',
+            },
+          ],
+        ),
+      )
+      .mockResolvedValueOnce(EMPTY_CART);
+    renderDish();
+
+    await screen.findByTestId('dish-name');
+    await userEvent.click(screen.getByTestId('add-to-cart'));
+    await userEvent.click(await screen.findByTestId('replace-cart-confirm'));
+
+    await waitFor(() =>
+      expect(addLineMock).toHaveBeenLastCalledWith({
+        dishId: DISH_ID,
+        quantity: 1,
+        replaceRestaurant: true,
+      }),
     );
-    expect(refreshMock).not.toHaveBeenCalled();
+    expect(refreshMock).toHaveBeenCalled();
+    expect(await screen.findByTestId('add-feedback')).toHaveTextContent(/added to cart/i);
+    expect(screen.queryByTestId('replace-cart-prompt')).not.toBeInTheDocument();
+  });
+
+  it('keep declines: no retry, no mutation, the prompt just dismisses', async () => {
+    mocked.mockResolvedValue(available);
+    addLineMock.mockRejectedValueOnce(
+      new ApiError(
+        'CART_RESTAURANT_CONFLICT',
+        'Your cart has dishes from another restaurant.',
+        [
+          {
+            field: 'dishId',
+            message: 'Cart currently holds dishes from El Shafei Kitchen.',
+          },
+        ],
+      ),
+    );
+    renderDish();
+
+    await screen.findByTestId('dish-name');
+    await userEvent.click(screen.getByTestId('add-to-cart'));
+    await userEvent.click(await screen.findByTestId('replace-cart-keep'));
+
+    expect(screen.queryByTestId('replace-cart-prompt')).not.toBeInTheDocument();
+    expect(addLineMock).toHaveBeenCalledOnce(); // the refused add only — NO retry
+    expect(refreshMock).not.toHaveBeenCalled(); // the cart is untouched
   });
 });

@@ -456,4 +456,96 @@ body {
   .cart-badge-count {
     @apply inline-flex min-w-5 items-center justify-center rounded-full bg-primary px-1.5 py-0.5 text-xs font-bold text-white;
   }
+
+  /* ── Cart screen (003-cart-ordering US2) — the basket review ────────────
+     Same warm world: paper hero, dotted leaders, Fraunces total. */
+
+  .cart-hero {
+    @apply mt-4 rounded-3xl border border-paper bg-gradient-to-br from-paper via-cream to-[#fbf1df] px-6 py-8 md:px-10;
+  }
+
+  .cart-hero-kicker {
+    @apply text-xs font-bold tracking-wide text-primary uppercase;
+  }
+
+  .cart-hero h1 {
+    @apply mt-1 font-display text-3xl font-black text-ink md:text-4xl;
+  }
+
+  .cart-lines {
+    @apply m-0 mt-6 list-none p-0;
+  }
+
+  .cart-line {
+    @apply flex flex-col gap-2 border-b border-line/60 py-5 last:border-0;
+  }
+
+  .cart-line-line {
+    @apply flex flex-wrap items-baseline gap-x-2 gap-y-1;
+  }
+
+  .cart-line-name {
+    @apply text-base font-bold text-ink;
+  }
+
+  .cart-line-unit {
+    @apply shrink-0 text-sm tabular-nums text-muted;
+  }
+
+  .cart-line-controls {
+    @apply flex flex-wrap items-center gap-x-4 gap-y-2;
+  }
+
+  .cart-qty-value {
+    @apply min-w-6 text-center text-base font-bold tabular-nums;
+  }
+
+  .cart-line-total {
+    @apply text-base font-black tabular-nums text-ink;
+  }
+
+  .cart-line-remove {
+    @apply ml-auto shrink-0 cursor-pointer rounded-md border border-line bg-transparent px-2.5 py-1 text-xs font-bold text-muted transition-colors hover:border-danger hover:text-danger focus:outline-2 focus:outline-offset-2 focus:outline-danger disabled:cursor-default disabled:opacity-60;
+  }
+
+  .cart-total-row {
+    @apply mt-2 flex items-baseline justify-between gap-4 border-t-2 border-ink/80 pt-4;
+  }
+
+  .cart-total-row > span:first-child {
+    @apply font-display text-lg font-bold text-ink;
+  }
+
+  .cart-total {
+    @apply font-display text-3xl font-black tabular-nums text-primary;
+  }
+
+  /* Replace-or-keep prompt (FR-003) — an inline decision panel. */
+  .replace-prompt {
+    @apply mt-3 rounded-2xl border border-primary/30 bg-cream/80 p-5;
+  }
+
+  .replace-prompt-title {
+    @apply m-0 font-display text-lg font-bold text-ink;
+  }
+
+  .replace-prompt-message {
+    @apply m-0 mt-2 text-sm font-semibold text-primary;
+  }
+
+  .replace-prompt-note {
+    @apply m-0 mt-2 text-xs text-muted;
+  }
+
+  .replace-prompt-actions {
+    @apply mt-4 flex flex-wrap gap-3;
+  }
+
+  .replace-prompt-confirm {
+    @apply cursor-pointer rounded-md bg-primary px-4 py-2 text-sm font-bold text-white transition-colors hover:bg-primary-hover focus:outline-2 focus:outline-offset-2 focus:outline-primary disabled:cursor-default disabled:opacity-60;
+  }
+
+  .replace-prompt-keep {
+    @apply cursor-pointer rounded-md border border-line bg-white px-4 py-2 text-sm font-bold text-ink transition-colors hover:border-primary hover:text-primary focus:outline-2 focus:outline-offset-2 focus:outline-primary disabled:cursor-default disabled:opacity-60;
+  }
 }

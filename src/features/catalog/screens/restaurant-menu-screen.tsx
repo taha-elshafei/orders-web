@@ -16,6 +16,7 @@ import { ApiError } from '../../../lib/api-error.js';
 import { useSession } from '../../auth/session/session-context.js';
 import { useCart } from '../../cart/cart-context.js';
 import { addLine } from '../../cart/api/cart-api.js';
+import { ReplaceCartPrompt } from '../../cart/replace-cart-prompt.js';
 import { getRestaurantMenu } from '../api/catalog-api.js';
 import type { PublicMenuItem } from '../api/catalog-api.js';
 import { ClocheArt } from '../catalog-art.js';
@@ -134,7 +135,12 @@ export function RestaurantMenuScreen(): JSX.Element {
   );
 }
 
-type MenuAddFeedback = { kind: 'added' } | { kind: 'error'; message: string } | null;
+type MenuAddFeedback =
+  | { kind: 'added' }
+  | { kind: 'error'; message: string }
+  /** CART_RESTAURANT_CONFLICT — the keep-or-replace decision (T021, FR-003). */
+  | { kind: 'conflict'; message: string }
+  | null;
 
 function MenuItemRow({ item, restaurantId }: { item: PublicMenuItem; restaurantId: string }): JSX.Element {
   const navigate = useNavigate();
@@ -144,8 +150,19 @@ function MenuItemRow({ item, restaurantId }: { item: PublicMenuItem; restaurantI
   const [feedback, setFeedback] = useState<MenuAddFeedback>(null);
 
   /** US1 quick add (quantity 1): signed-out → sign-in redirect (FR-001);
-   *  success refreshes the badge; refusals surface their message inline. */
+   *  success refreshes the badge; a cross-restaurant conflict opens the
+   *  keep-or-replace prompt (T021); other refusals surface inline. */
   const handleAdd = (): void => {
+    void attemptAdd(false);
+  };
+
+  /** The prompt's "start a new basket" decision — the SAME add, retried
+   *  with replaceRestaurant: true (the server then swaps atomically, D4). */
+  const handleReplace = (): void => {
+    void attemptAdd(true);
+  };
+
+  const attemptAdd = (replaceRestaurant: boolean): void => {
     if (!item.isAvailable || adding) return;
     if (session.status !== 'signed-in') {
       void navigate('/login');
@@ -153,9 +170,21 @@ function MenuItemRow({ item, restaurantId }: { item: PublicMenuItem; restaurantI
     }
     setAdding(true);
     setFeedback(null);
-    addLine({ dishId: item.id, quantity: 1, replaceRestaurant: false })
+    addLine({ dishId: item.id, quantity: 1, replaceRestaurant })
       .then(() => cart.refresh().then(() => setFeedback({ kind: 'added' })))
       .catch((error: unknown) => {
+        if (
+          error instanceof ApiError &&
+          error.code === 'CART_RESTAURANT_CONFLICT'
+        ) {
+          // The server names the cart's current restaurant in its details —
+          // show that verbatim in the decision prompt; nothing was mutated.
+          setFeedback({
+            kind: 'conflict',
+            message: error.details[0]?.message ?? error.message,
+          });
+          return;
+        }
         setFeedback({
           kind: 'error',
           message:
@@ -204,6 +233,14 @@ function MenuItemRow({ item, restaurantId }: { item: PublicMenuItem; restaurantI
         <p className="add-feedback" data-kind="error" data-testid="menu-item-error" role="alert">
           {feedback.message}
         </p>
+      )}
+      {feedback?.kind === 'conflict' && (
+        <ReplaceCartPrompt
+          message={feedback.message}
+          onReplace={handleReplace}
+          onKeep={() => setFeedback(null)}
+          busy={adding}
+        />
       )}
     </li>
   );
