@@ -37,6 +37,17 @@ export type Order = {
   lines: OrderLine[];
 };
 
+/** US4 (T034): the list's lighter shape — an order WITHOUT its lines. */
+export type OrderSummary = Omit<Order, 'lines'>;
+
+/** GET /api/orders body — own orders only, most recent first (FR-013). */
+export type OrderHistory = {
+  orders: OrderSummary[];
+  page: number;
+  pageSize: number;
+  total: number;
+};
+
 export type CheckoutInput = {
   deliveryAddress: string;
   deliveryPhone: string;
@@ -85,6 +96,29 @@ export async function confirmPayment(sessionId: string): Promise<Order> {
   const result = await request<{ order: Order }>('/api/orders/payment-confirm', {
     method: 'POST',
     body: { sessionId },
+    ...authed(),
+  });
+  return result.data.order;
+}
+
+/**
+ * GET /api/orders → the caller's own order history, most recent first.
+ * Paging values are clamped by the server (catalog convention); the UI only
+ * uses the echoed context to know when to offer "load more".
+ */
+export async function listOrders(page = 1, pageSize = 20): Promise<OrderHistory> {
+  const result = await request<OrderHistory>(`/api/orders?page=${page}&pageSize=${pageSize}`, {
+    ...authed(),
+  });
+  return result.data;
+}
+
+/**
+ * GET /api/orders/:id → one of the caller's orders with its snapshot lines.
+ * A foreign id is the SAME 404 ORDER_NOT_FOUND as an unknown one (no leak).
+ */
+export async function getOrder(orderId: string): Promise<Order> {
+  const result = await request<{ order: Order }>(`/api/orders/${orderId}`, {
     ...authed(),
   });
   return result.data.order;

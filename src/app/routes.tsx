@@ -15,7 +15,8 @@ import { RestaurantMenuScreen } from '../features/catalog/screens/restaurant-men
 import { DishDetailsScreen } from '../features/catalog/screens/dish-details-screen.js';
 import { CartScreen } from '../features/cart/screens/cart-screen.js';
 import { CheckoutScreen } from '../features/cart/screens/checkout-screen.js';
-import { OrderConfirmationScreen } from '../features/orders/screens/order-confirmation-screen.js';
+import { OrdersListScreen } from '../features/orders/screens/orders-list-screen.js';
+import { OrderDetailsScreen } from '../features/orders/screens/order-details-screen.js';
 import { CheckoutReturnScreen } from '../features/orders/screens/checkout-return-screen.js';
 import { AppShell, RequireSignedIn, RequireSignedOut } from './session-guard.js';
 
@@ -86,11 +87,21 @@ export function AppRoutes(): JSX.Element {
             </RequireSignedIn>
           }
         />
+        {/* US4: the customer's private order history + one order's receipt.
+            Both are signed-in-only (FR-013) — redirects, never error screens. */}
+        <Route
+          path="/orders"
+          element={
+            <RequireSignedIn>
+              <OrdersListScreen />
+            </RequireSignedIn>
+          }
+        />
         <Route
           path="/orders/:id"
           element={
             <RequireSignedIn>
-              <OrderConfirmationScreen />
+              <OrderDetailsScreen />
             </RequireSignedIn>
           }
         />

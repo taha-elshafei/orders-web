@@ -72,6 +72,9 @@ export function AppShell(): JSX.Element {
           <div className="ml-auto flex items-center gap-3 text-sm">
             {session.status === 'signed-in' ? (
               <>
+                <Link to="/orders" className="header-link" data-testid="header-orders-link">
+                  Orders
+                </Link>
                 <Link
                   to="/cart"
                   className="cart-link"
