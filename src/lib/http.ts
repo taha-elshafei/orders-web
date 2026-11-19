@@ -42,6 +42,8 @@ export type RequestOptions = {
   /** Access token for authenticated calls; enables the R9 hook for them. */
   token?: string;
   timeoutMs?: number;
+  /** Extra request headers (e.g. Idempotency-Key) — merged last. */
+  headers?: Record<string, string>;
 };
 
 function buildHeaders(options: RequestOptions): Record<string, string> {
@@ -50,7 +52,7 @@ function buildHeaders(options: RequestOptions): Record<string, string> {
   if (options.token !== undefined && options.token.length > 0) {
     headers.authorization = `Bearer ${options.token}`;
   }
-  return headers;
+  return { ...headers, ...options.headers };
 }
 
 export async function request<T>(

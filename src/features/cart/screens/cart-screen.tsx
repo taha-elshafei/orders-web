@@ -9,7 +9,7 @@
  */
 import { useCallback, useEffect, useState } from 'react';
 import type { JSX } from 'react';
-import { Link } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 import { getCart, removeLine, setQuantity } from '../api/cart-api.js';
 import type { CartSummary } from '../api/cart-api.js';
 import { useCart } from '../cart-context.js';
@@ -26,6 +26,10 @@ const MAX_QUANTITY = 99;
 
 export function CartScreen(): JSX.Element {
   const cartBadge = useCart();
+  const [searchParams] = useSearchParams();
+  // Stripe's cancel_url lands here (?payment=cancelled) — the cart is intact,
+  // so a friendly banner beats a silent return (T030, FR-006 card leg).
+  const paymentCancelled = searchParams.get('payment') === 'cancelled';
   const [state, setState] = useState<CartState>({ kind: 'loading' });
   const [busyLine, setBusyLine] = useState<string | null>(null);
 
@@ -105,6 +109,11 @@ export function CartScreen(): JSX.Element {
 
   return (
     <section className="catalog-screen" data-testid="cart-screen">
+      {paymentCancelled && (
+        <div className="catalog-state" data-testid="cart-payment-cancelled" role="status">
+          <p>Payment cancelled — your cart is untouched. Check out again whenever you are ready.</p>
+        </div>
+      )}
       <Link to="/" className="catalog-backlink">
         ← Keep browsing
       </Link>
@@ -170,6 +179,9 @@ export function CartScreen(): JSX.Element {
           {formatPrice(cart.totalPiastres)}
         </span>
       </footer>
+      <Link to="/checkout" className="cart-checkout" data-testid="cart-checkout">
+        Checkout
+      </Link>
     </section>
   );
 }
