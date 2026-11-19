@@ -12,8 +12,10 @@ on:
   pull_request:
 
 env:
-  ORDERS_API_REPO: ${{ vars.ORDERS_API_REPO || 'orders/orders-api' }}
-  ORDERS_API_REF: ${{ vars.ORDERS_API_REF || 'main' }}
+  # Same owner as this repo by default (the API lives in `<owner>/orders-`);
+  # override with the ORDERS_API_REPO / ORDERS_API_REF repository variables.
+  ORDERS_API_REPO: ${{ vars.ORDERS_API_REPO || format('{0}/orders-', github.repository_owner) }}
+  ORDERS_API_REF: ${{ vars.ORDERS_API_REF || 'master' }}
 
 jobs:
   quality:
@@ -75,6 +77,10 @@ jobs:
         with:
           repository: ${{ env.ORDERS_API_REPO }}
           ref: ${{ env.ORDERS_API_REF }}
+          # Both repos are private: the run-scoped GITHUB_TOKEN cannot read a
+          # DIFFERENT repository, so a fine-grained PAT with Contents: Read on
+          # the API repo must be stored as the ORDERS_API_TOKEN secret.
+          token: ${{ secrets.ORDERS_API_TOKEN }}
           # The API lives beside this repo locally too — keep that layout.
           path: orders-api
       - uses: actions/setup-node@v4
