@@ -111,6 +111,31 @@ export async function revokeSessions(emailPrefix: string): Promise<void> {
   }
 }
 
+/**
+ * Flips a catalog dish's availability (the quickstart's SC-003 step does the
+ * same by hand). Ordering specs use it INSIDE the journey and always restore
+ * the seeded state afterwards.
+ */
+export async function setDishAvailability(name: string, available: boolean): Promise<void> {
+  const env = readOrdersEnv();
+  const client = new (pg.Client as new (config: object) => Client)({
+    host: env.DB_HOST,
+    port: Number(env.DB_PORT),
+    user: env.DB_USER,
+    password: env.DB_PASSWORD,
+    database: env.DB_NAME,
+  });
+  await client.connect();
+  try {
+    await client.query('UPDATE menu_items SET is_available = $1 WHERE name = $2', [
+      available,
+      name,
+    ]);
+  } finally {
+    await client.end();
+  }
+}
+
 /** Deletes every seeded row by email prefix (sessions cascade via user id). */
 export async function deleteSeedUsers(emailPrefix: string): Promise<void> {
   const env = readOrdersEnv();

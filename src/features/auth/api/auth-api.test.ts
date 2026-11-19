@@ -3,6 +3,7 @@
 // behavior is verified by Playwright E2E).
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { request } from '../../../lib/http.js';
+import type { HttpResult } from '../../../lib/http.js';
 import {
   clearAccessToken,
   forgotPassword,
@@ -70,6 +71,33 @@ describe('auth-api', () => {
 
     expect(mockedRequest).toHaveBeenCalledWith('/api/auth/refresh', { method: 'POST' });
     expect(getAccessToken()).toBe('access-2');
+  });
+
+  it('refresh is SINGLE-FLIGHT: concurrent callers share ONE request (StrictMode boot)', async () => {
+    let resolveRequest: ((value: HttpResult<unknown>) => void) | undefined;
+    mockedRequest.mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          resolveRequest = resolve;
+        }),
+    );
+
+    const first = refresh();
+    const second = refresh();
+    expect(second).toBe(first); // the very same promise
+    expect(mockedRequest).toHaveBeenCalledTimes(1);
+
+    resolveRequest?.(ok({ accessToken: 'access-3' }));
+    await Promise.all([first, second]);
+
+    expect(mockedRequest).toHaveBeenCalledTimes(1); // replay would revoke the family
+    expect(getAccessToken()).toBe('access-3');
+
+    // After settling, the next refresh is a NEW request (no stale promise).
+    mockedRequest.mockResolvedValue(ok({ accessToken: 'access-4' }));
+    await refresh();
+    expect(mockedRequest).toHaveBeenCalledTimes(2);
+    expect(getAccessToken()).toBe('access-4');
   });
 
   it('me sends the bearer token', async () => {

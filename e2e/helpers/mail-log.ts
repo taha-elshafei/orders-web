@@ -27,14 +27,15 @@ export async function waitForVerificationLink(
   email: string,
   timeoutMs = 10_000,
 ): Promise<string> {
-  return waitForMailLink(email, 'verify-email', timeoutMs);
+  return waitForMailLink(email, 'verify', timeoutMs);
 }
 
-/** Waits until the log contains an emailed link of the given kind (its URL
- * path segment, e.g. 'verify-email' | 'reset-password') for the email. */
+/** Waits until the log contains an emailed link of the given kind (its WEB
+ * route segment, e.g. 'verify' | 'reset' — the mailer links point at the SPA,
+ * not at API endpoints). */
 export async function waitForMailLink(
   email: string,
-  kind: 'verify-email' | 'reset-password',
+  kind: 'verify' | 'reset',
   timeoutMs = 10_000,
 ): Promise<string> {
   const deadline = Date.now() + timeoutMs;

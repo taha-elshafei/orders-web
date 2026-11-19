@@ -64,7 +64,7 @@ test('S3.2-3.5 — reset via link: new password in, old out, reuse dead, live se
   await expect(page.getByTestId('forgot-confirmation')).toBeVisible();
 
   // The emailed reset link lands on the app's reset screen with its token.
-  const link = await waitForMailLink(email, 'reset-password');
+  const link = await waitForMailLink(email, 'reset');
   const token = tokenFromLink(link);
 
   // S3.2: open the link → set a new password → success invites sign-in.

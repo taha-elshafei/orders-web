@@ -79,13 +79,28 @@ export async function login(input: Credentials): Promise<{ user: PublicUser }> {
 /**
  * POST /api/auth/refresh → 200 { accessToken, refreshToken }. Sends an EMPTY
  * body: browsers authenticate via the cookie alone (cookie-only transport).
+ *
+ * SINGLE-FLIGHT: refresh tokens rotate and a replay revokes the whole session
+ * family (server-side theft detection). React StrictMode mounts effects twice
+ * in dev — and two tabs can boot together — so concurrent callers MUST share
+ * ONE request instead of presenting the same cookie twice (which the API
+ * would rightly treat as a replay).
  */
-export async function refresh(): Promise<void> {
-  const result = await request<{ accessToken: string; refreshToken?: string }>(
+let refreshInFlight: Promise<void> | null = null;
+
+export function refresh(): Promise<void> {
+  if (refreshInFlight !== null) return refreshInFlight;
+  refreshInFlight = request<{ accessToken: string; refreshToken?: string }>(
     '/api/auth/refresh',
     { method: 'POST' },
-  );
-  storeAccessToken(result.data.accessToken);
+  )
+    .then((result) => {
+      storeAccessToken(result.data.accessToken);
+    })
+    .finally(() => {
+      refreshInFlight = null;
+    });
+  return refreshInFlight;
 }
 
 /** GET /api/users/me → 200 { user } — restores who is signed in after boot. */
