@@ -103,10 +103,14 @@ export function OrderDetailsScreen(): JSX.Element {
       <header className="cart-hero">
         <p className="cart-hero-kicker">Order placed</p>
         <h1 data-testid="order-reference">{order.reference}</h1>
-        <p data-testid="order-status">Status: {order.status}</p>
+        <p className="order-status" data-testid="order-status">
+          Status: {order.status}
+        </p>
       </header>
 
-      <p data-testid="order-restaurant">{order.restaurant.name}</p>
+      <p className="order-restaurant" data-testid="order-restaurant">
+        {order.restaurant.name}
+      </p>
 
       <ul className="cart-lines">
         {order.lines.map((line) => (
@@ -138,7 +142,9 @@ export function OrderDetailsScreen(): JSX.Element {
         <dd data-testid="order-payment">{paymentLabel(order)}</dd>
       </dl>
 
-      <Link to="/">Keep browsing</Link>
+      <Link to="/" className="order-cta">
+        Keep browsing
+      </Link>
     </section>
   );
 }
