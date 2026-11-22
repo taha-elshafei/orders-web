@@ -10,6 +10,7 @@ import { useEffect, useState } from 'react';
 import type { JSX } from 'react';
 import { Link, Navigate, useSearchParams } from 'react-router';
 import { ApiError } from '../../../lib/api-error.js';
+import { useCart } from '../../cart/cart-context.js';
 import { confirmPayment } from '../api/orders-api.js';
 import type { Order } from '../api/orders-api.js';
 
@@ -36,6 +37,7 @@ const FRIENDLY: Record<string, { title: string; body: string }> = {
 export function CheckoutReturnScreen(): JSX.Element {
   const [params] = useSearchParams();
   const sessionId = params.get('session_id');
+  const { refresh: refreshCart } = useCart();
   const [state, setState] = useState<State>({ kind: 'confirming' });
 
   useEffect(() => {
@@ -50,7 +52,12 @@ export function CheckoutReturnScreen(): JSX.Element {
     let cancelled = false;
     confirmPayment(sessionId)
       .then((order) => {
-        if (!cancelled) setState({ kind: 'confirmed', order });
+        if (cancelled) return;
+        // The confirm cleared the server cart in the same transaction; the
+        // badge booted from the pre-confirm cart, so re-read it now (COD's
+        // checkout does the same after placement).
+        void refreshCart();
+        setState({ kind: 'confirmed', order });
       })
       .catch((error: unknown) => {
         if (cancelled) return;
@@ -63,7 +70,7 @@ export function CheckoutReturnScreen(): JSX.Element {
     return () => {
       cancelled = true;
     };
-  }, [sessionId]);
+  }, [sessionId, refreshCart]);
 
   if (state.kind === 'confirmed') {
     // The confirmation renders at its stable URL; replace() so Back never

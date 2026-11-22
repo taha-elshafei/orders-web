@@ -91,14 +91,32 @@ export async function placeOrder(
  * POST /api/orders/payment-confirm → 201 order | 200 replay | 402/404/502.
  * The server re-fetches the Stripe session — the client only relays the id
  * from the return URL and can never forge a paid state (D1).
+ *
+ * SINGLE-FLIGHT per session: React StrictMode mounts the return screen's
+ * effect twice in dev, and a refresh can overlap the original confirm. Two
+ * concurrent confirms of the SAME session race into the unique index on
+ * payment_reference (the server now recovers, but there is no reason to send
+ * the losing request at all). Concurrent callers share ONE promise; any
+ * failure clears the entry so a real retry still works.
  */
-export async function confirmPayment(sessionId: string): Promise<Order> {
-  const result = await request<{ order: Order }>('/api/orders/payment-confirm', {
+const confirmInFlight = new Map<string, Promise<Order>>();
+
+export function confirmPayment(sessionId: string): Promise<Order> {
+  const existing = confirmInFlight.get(sessionId);
+  if (existing !== undefined) return existing;
+
+  const pending = request<{ order: Order }>('/api/orders/payment-confirm', {
     method: 'POST',
     body: { sessionId },
     ...authed(),
-  });
-  return result.data.order;
+  })
+    .then((result) => result.data.order)
+    .finally(() => {
+      confirmInFlight.delete(sessionId);
+    });
+
+  confirmInFlight.set(sessionId, pending);
+  return pending;
 }
 
 /**
