@@ -100,7 +100,13 @@ async function fillDelivery(): Promise<void> {
 
 beforeEach(() => {
   vi.resetAllMocks();
-  useCartMock.mockReturnValue({ count: 2, refresh: vi.fn().mockResolvedValue(undefined), reset: vi.fn() });
+  useCartMock.mockReturnValue({
+    count: 2,
+    refresh: vi.fn().mockResolvedValue(undefined),
+    applyCart: vi.fn(),
+    bump: vi.fn(),
+    reset: vi.fn(),
+  });
   getCartMock.mockResolvedValue(CART);
 });
 

@@ -71,6 +71,8 @@ function renderDish(itemId = DISH_ID): void {
 }
 
 const refreshMock = vi.fn();
+const applyCartMock = vi.fn();
+const bumpMock = vi.fn();
 
 function stubSession(status: SessionValue['status'], overrides: Partial<SessionValue> = {}): void {
   useSessionMock.mockReturnValue({
@@ -96,7 +98,13 @@ beforeEach(() => {
   // signed-in customer with a clean badge — individual tests override.
   stubSession('signed-in');
   refreshMock.mockResolvedValue(undefined);
-  useCartMock.mockReturnValue({ count: 0, refresh: refreshMock, reset: vi.fn() });
+  useCartMock.mockReturnValue({
+    count: 0,
+    refresh: refreshMock,
+    applyCart: applyCartMock,
+    bump: bumpMock,
+    reset: vi.fn(),
+  });
   addLineMock.mockResolvedValue(EMPTY_CART);
 });
 
@@ -193,7 +201,9 @@ describe('dish details — add to cart (T018, US1)', () => {
         replaceRestaurant: false,
       }),
     );
-    expect(refreshMock).toHaveBeenCalled(); // badge refresh after every mutation (T016)
+    expect(applyCartMock).toHaveBeenCalledWith(EMPTY_CART); // the POST's cart, no second GET
+    expect(refreshMock).not.toHaveBeenCalled();
+    expect(bumpMock).toHaveBeenCalledWith(2); // optimistic badge nudge (quantity 2)
     expect(await screen.findByTestId('add-feedback')).toHaveTextContent(/added to cart/i);
   });
 
@@ -300,7 +310,8 @@ describe('dish details — add to cart (T018, US1)', () => {
         replaceRestaurant: true,
       }),
     );
-    expect(refreshMock).toHaveBeenCalled();
+    expect(applyCartMock).toHaveBeenCalledWith(EMPTY_CART);
+    expect(refreshMock).not.toHaveBeenCalled();
     expect(await screen.findByTestId('add-feedback')).toHaveTextContent(/added to cart/i);
     expect(screen.queryByTestId('replace-cart-prompt')).not.toBeInTheDocument();
   });

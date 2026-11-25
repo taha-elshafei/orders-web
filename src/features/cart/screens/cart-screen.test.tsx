@@ -74,7 +74,13 @@ const refreshMock = vi.fn();
 beforeEach(() => {
   vi.resetAllMocks();
   refreshMock.mockResolvedValue(undefined);
-  useCartMock.mockReturnValue({ count: 3, refresh: refreshMock, reset: vi.fn() });
+  useCartMock.mockReturnValue({
+    count: 3,
+    refresh: refreshMock,
+    applyCart: vi.fn(),
+    bump: vi.fn(),
+    reset: vi.fn(),
+  });
   getCartMock.mockResolvedValue(CART);
 });
 

@@ -94,9 +94,16 @@ export function DishDetailsScreen(): JSX.Element {
     }
     setAdding(true);
     setFeedback(null);
+    // Optimistic badge (see restaurant-menu-screen): the POST's cart is applied
+    // on success, and a refusal rolls the badge back.
+    cart.bump(quantity);
     addLine({ dishId: state.dish.id, quantity, replaceRestaurant })
-      .then(() => cart.refresh().then(() => setFeedback({ kind: 'added' })))
+      .then((updated) => {
+        cart.applyCart(updated);
+        setFeedback({ kind: 'added' });
+      })
       .catch((error: unknown) => {
+        cart.bump(-quantity);
         if (
           error instanceof ApiError &&
           error.code === 'CART_RESTAURANT_CONFLICT'

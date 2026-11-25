@@ -93,6 +93,8 @@ function renderMenu(id = RESTAURANT_ID): void {
 }
 
 const refreshMock = vi.fn();
+const applyCartMock = vi.fn();
+const bumpMock = vi.fn();
 
 function stubSession(status: SessionValue['status']): void {
   useSessionMock.mockReturnValue({
@@ -117,7 +119,13 @@ beforeEach(() => {
   // signed-in customer with a clean badge — individual tests override.
   stubSession('signed-in');
   refreshMock.mockResolvedValue(undefined);
-  useCartMock.mockReturnValue({ count: 0, refresh: refreshMock, reset: vi.fn() });
+  useCartMock.mockReturnValue({
+    count: 0,
+    refresh: refreshMock,
+    applyCart: applyCartMock,
+    bump: bumpMock,
+    reset: vi.fn(),
+  });
   addLineMock.mockResolvedValue(EMPTY_CART);
 });
 
@@ -235,7 +243,9 @@ describe('restaurant menu — add to cart (T018, US1)', () => {
         replaceRestaurant: false,
       }),
     );
-    expect(refreshMock).toHaveBeenCalled(); // badge refresh after every mutation (T016)
+    expect(applyCartMock).toHaveBeenCalledWith(EMPTY_CART); // the POST's cart, no second GET
+    expect(refreshMock).not.toHaveBeenCalled();
+    expect(bumpMock).toHaveBeenCalledWith(1); // optimistic badge nudge
     expect(await screen.findByTestId('menu-item-added')).toHaveTextContent(/added to cart/i);
   });
 
@@ -271,6 +281,9 @@ describe('restaurant menu — add to cart (T018, US1)', () => {
       /sold out/i,
     );
     expect(refreshMock).not.toHaveBeenCalled();
+    expect(applyCartMock).not.toHaveBeenCalled();
+    expect(bumpMock).toHaveBeenNthCalledWith(1, 1); // optimistic…
+    expect(bumpMock).toHaveBeenNthCalledWith(2, -1); // …rolled back on refusal
   });
 
   it('offers replace-or-keep when the cart holds another restaurant\u2019s dishes (FR-003, T021)', async () => {
@@ -325,7 +338,8 @@ describe('restaurant menu — add to cart (T018, US1)', () => {
         replaceRestaurant: true,
       }),
     );
-    expect(refreshMock).toHaveBeenCalled();
+    expect(applyCartMock).toHaveBeenCalledWith(EMPTY_CART);
+    expect(refreshMock).not.toHaveBeenCalled();
     expect(await screen.findByTestId('menu-item-added')).toHaveTextContent(/added to cart/i);
     expect(screen.queryByTestId('replace-cart-prompt')).not.toBeInTheDocument();
   });

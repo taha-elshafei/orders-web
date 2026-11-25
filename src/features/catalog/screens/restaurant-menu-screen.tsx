@@ -170,9 +170,16 @@ function MenuItemRow({ item, restaurantId }: { item: PublicMenuItem; restaurantI
     }
     setAdding(true);
     setFeedback(null);
+    // Optimistic badge: the POST returns the authoritative cart, but the badge
+    // moves immediately so the tap feels instant (reverted on any refusal).
+    cart.bump(1);
     addLine({ dishId: item.id, quantity: 1, replaceRestaurant })
-      .then(() => cart.refresh().then(() => setFeedback({ kind: 'added' })))
+      .then((updated) => {
+        cart.applyCart(updated);
+        setFeedback({ kind: 'added' });
+      })
       .catch((error: unknown) => {
+        cart.bump(-1);
         if (
           error instanceof ApiError &&
           error.code === 'CART_RESTAURANT_CONFLICT'
