@@ -109,11 +109,6 @@ export function RegisterScreen(): JSX.Element {
                 <Link to="/login">Go to sign in</Link>
               </p>
             )}
-            {banner.correlationId !== null && (
-              <p className="auth-correlation">
-                Reference: <code data-testid="correlation-id">{banner.correlationId}</code>
-              </p>
-            )}
           </div>
         )}
       <form

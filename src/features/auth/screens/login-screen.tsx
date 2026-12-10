@@ -82,16 +82,9 @@ export function LoginScreen(): JSX.Element {
           </p>
         )}
         {banner !== null && (
-          <div>
-            <p role="alert" data-testid="auth-banner" className="auth-banner">
-              {banner.message}
-            </p>
-            {banner.correlationId !== null && (
-              <p className="auth-correlation">
-                Reference: <code data-testid="correlation-id">{banner.correlationId}</code>
-              </p>
-            )}
-          </div>
+          <p role="alert" data-testid="auth-banner" className="auth-banner">
+            {banner.message}
+          </p>
         )}
         {resendSent && (
           <p role="status" data-testid="resend-confirmation" className="auth-notice">

@@ -72,16 +72,9 @@ export function ForgotScreen(): JSX.Element {
         <h1>Forgot your password?</h1>
         <p className="auth-subtitle">Enter your email and we'll send a reset link.</p>
         {banner !== null && (
-          <div>
-            <p role="alert" data-testid="auth-banner" className="auth-banner">
-              {banner.message}
-            </p>
-            {banner.correlationId !== null && (
-              <p className="auth-correlation">
-                Reference: <code data-testid="correlation-id">{banner.correlationId}</code>
-              </p>
-            )}
-          </div>
+          <p role="alert" data-testid="auth-banner" className="auth-banner">
+            {banner.message}
+          </p>
         )}
         <form
           noValidate

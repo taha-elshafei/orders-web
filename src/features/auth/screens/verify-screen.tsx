@@ -109,16 +109,9 @@ export function VerifyScreen(): JSX.Element {
         </p>
       )}
       {outcome.state === 'failed' && (
-        <div>
-          <p role="alert" data-testid="auth-banner" className="auth-banner">
-            {outcome.message}
-          </p>
-          {outcome.correlationId !== null && (
-            <p className="auth-correlation">
-              Reference: <code data-testid="correlation-id">{outcome.correlationId}</code>
-            </p>
-          )}
-        </div>
+        <p role="alert" data-testid="auth-banner" className="auth-banner">
+          {outcome.message}
+        </p>
       )}
       {failureStates && !resendSent && (
         <form

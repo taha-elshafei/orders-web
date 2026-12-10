@@ -141,10 +141,6 @@ body {
     @apply mt-4 rounded-md border border-sky-200 bg-sky-50 px-3 py-2 text-sm text-sky-800;
   }
 
-  .auth-correlation {
-    @apply mt-1 text-xs text-muted;
-  }
-
   .auth-screen button {
     @apply mt-4 cursor-pointer rounded-md bg-primary px-4 py-2.5 text-base font-semibold text-white transition-colors hover:bg-primary-hover focus:outline-2 focus:outline-offset-2 focus:outline-primary disabled:cursor-default disabled:opacity-60;
   }
