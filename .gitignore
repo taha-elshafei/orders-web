@@ -29,3 +29,5 @@ Thumbs.db
 
 # TS incremental build cache
 *.tsbuildinfo
+.vercel
+.env*
