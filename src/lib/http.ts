@@ -8,10 +8,20 @@
 import { networkError, parseApiError } from './api-error.js';
 
 const RAW_API_BASE: unknown = import.meta.env.VITE_API_URL;
-const API_BASE: string =
-  typeof RAW_API_BASE === 'string' && RAW_API_BASE.length > 0
+const LOCAL_API_BASE = 'http://localhost:3000';
+/**
+ * Live API origin for production builds. Vite inlines this at build time, so
+ * the deployed bundle always talks to the live Render API regardless of what
+ * the host's build environment still carries from an earlier deployment.
+ */
+const PROD_API_BASE = 'https://orders-ffyg.onrender.com';
+const API_BASE: string = import.meta.env.DEV
+  ? typeof RAW_API_BASE === 'string' && RAW_API_BASE.length > 0
     ? RAW_API_BASE
-    : 'http://localhost:3000';const DEFAULT_TIMEOUT_MS = 10_000;
+    : LOCAL_API_BASE
+  : PROD_API_BASE;
+
+const DEFAULT_TIMEOUT_MS = 10_000;
 
 /** Codes that mean the session is unusable — mapped globally by R9. */
 export const SESSION_EXPIRED_CODES = [
