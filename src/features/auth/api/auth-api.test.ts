@@ -122,10 +122,10 @@ describe('auth-api', () => {
 
   it('verify / resend / forgot / reset hit their exact endpoints', async () => {
     mockedRequest.mockResolvedValue(ok({ verified: true }));
-    await verifyEmail('tok-1');
+    await verifyEmail({ email: 'a@b.com', code: '123456' });
     expect(mockedRequest).toHaveBeenLastCalledWith('/api/auth/verify-email', {
       method: 'POST',
-      body: { token: 'tok-1' },
+      body: { email: 'a@b.com', code: '123456' },
     });
 
     mockedRequest.mockResolvedValue(ok({ sent: true }, 202));
@@ -142,10 +142,10 @@ describe('auth-api', () => {
     });
 
     mockedRequest.mockResolvedValue(ok({ reset: true }));
-    await resetPassword({ token: 'tok-2', password: 'new-pass-9' });
+    await resetPassword({ email: 'a@b.com', code: '654321', password: 'new-pass-9' });
     expect(mockedRequest).toHaveBeenLastCalledWith('/api/auth/reset-password', {
       method: 'POST',
-      body: { token: 'tok-2', password: 'new-pass-9' },
+      body: { email: 'a@b.com', code: '654321', password: 'new-pass-9' },
     });
   });
 });

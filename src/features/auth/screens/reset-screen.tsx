@@ -1,9 +1,8 @@
 /**
- * Reset screen (T030) — US4's second half (FR-008): consumes the emailed
- * one-time link (`?token=` — never stored or logged), guides the new password
- * with the SAME mirror rules as registration, and reports the three link
- * outcomes: success / already used / expired-invalid. A missing or empty
- * token shows the invalid state WITHOUT a request.
+ * Reset screen — US4's second half. The API emails a 6-digit reset code (no
+ * links); this screen collects the email (pre-filled from `?email=`) plus the
+ * code and the new password, with the SAME mirror password rules as
+ * registration. Reports success / invalid code / failure.
  */
 import { useState } from 'react';
 import type { JSX } from 'react';
@@ -12,24 +11,26 @@ import { ApiError } from '../../../lib/api-error.js';
 import { fieldErrorsFromApi, useMiniForm } from '../../../lib/form.js';
 import * as authApi from '../api/auth-api.js';
 import { passwordRuleViolations } from './password-rules.js';
+import { AuthLayout } from './auth-layout.js';
 
 type Banner = { message: string; correlationId: string | null };
 
 export function ResetScreen(): JSX.Element {
   const [searchParams] = useSearchParams();
-  const token = searchParams.get('token') ?? '';
-  const form = useMiniForm({ password: '' });
-  const [outcome, setOutcome] = useState<
-    'form' | 'success' | 'already-used' | 'invalid' | 'failed'
-  >(token.length === 0 ? 'invalid' : 'form');
+  const form = useMiniForm({
+    email: searchParams.get('email') ?? '',
+    code: '',
+    password: '',
+  });
+  const [outcome, setOutcome] = useState<'form' | 'success' | 'invalid' | 'failed'>('form');
   const [banner, setBanner] = useState<Banner | null>(null);
 
   async function handleSubmit(): Promise<void> {
     setBanner(null);
     form.clearFieldErrors();
 
-    if (token.length === 0) {
-      setOutcome('invalid'); // no request for an absent token
+    if (!/^[0-9]{6}$/.test(form.values.code.trim())) {
+      form.setFieldErrors({ code: ['Enter the 6-digit code from the email.'] });
       return;
     }
 
@@ -41,12 +42,14 @@ export function ResetScreen(): JSX.Element {
     }
 
     try {
-      await authApi.resetPassword({ token, password: form.values.password });
+      await authApi.resetPassword({
+        email: form.values.email.trim(),
+        code: form.values.code.trim(),
+        password: form.values.password,
+      });
       setOutcome('success');
     } catch (error: unknown) {
-      if (error instanceof ApiError && error.code === 'TOKEN_ALREADY_USED') {
-        setOutcome('already-used');
-      } else if (error instanceof ApiError && error.code === 'TOKEN_INVALID_OR_EXPIRED') {
+      if (error instanceof ApiError && error.code === 'TOKEN_INVALID_OR_EXPIRED') {
         setOutcome('invalid');
       } else if (error instanceof ApiError) {
         setOutcome('failed');
@@ -64,92 +67,126 @@ export function ResetScreen(): JSX.Element {
 
   if (outcome === 'invalid') {
     return (
-      <section className="auth-screen">
-        <h1>Reset your password</h1>
-        <p data-testid="reset-invalid" role="alert" className="auth-banner">
-          This link is invalid or has expired. Request a fresh one from the
-          sign-in screen.
-        </p>
-        <p>
-          <Link to="/forgot">Request a new reset link</Link>
-        </p>
-      </section>
-    );
-  }
-
-  if (outcome === 'already-used') {
-    return (
-      <section className="auth-screen">
-        <h1>Reset your password</h1>
-        <p data-testid="reset-already-used" role="alert" className="auth-banner">
-          This link was already used. Request a fresh one from the sign-in
-          screen.
-        </p>
-        <p>
-          <Link to="/forgot">Request a new reset link</Link>
-        </p>
-      </section>
+      <AuthLayout>
+        <section className="auth-screen">
+          <h1>Reset your password</h1>
+          <p data-testid="reset-invalid" role="alert" className="auth-banner">
+            That code is invalid or has expired. Request a fresh one from the
+            sign-in screen.
+          </p>
+          <p>
+            <Link to="/forgot">Request a new code</Link>
+          </p>
+        </section>
+      </AuthLayout>
     );
   }
 
   if (outcome === 'success') {
     return (
-      <section className="auth-screen">
-        <h1>Password updated</h1>
-        <p data-testid="reset-success" role="status" className="auth-notice">
-          Your password has been updated. Sign in with your new password —
-          your previous sign-ins on other devices were also signed out.
-        </p>
-        <p>
-          <Link to="/login">Go to sign in</Link>
-        </p>
-      </section>
+      <AuthLayout>
+        <section className="auth-screen">
+          <h1>Password updated</h1>
+          <p data-testid="reset-success" role="status" className="auth-notice">
+            Your password has been updated. Sign in with your new password —
+            your previous sign-ins on other devices were also signed out.
+          </p>
+          <p>
+            <Link to="/login">Go to sign in</Link>
+          </p>
+        </section>
+      </AuthLayout>
     );
   }
 
+  const emailErrorId = 'reset-email-error';
+  const codeErrorId = 'reset-code-error';
   const passwordErrorId = 'reset-password-error';
 
   return (
-    <section className="auth-screen">
-      <h1>Set a new password</h1>
-      {outcome === 'failed' && banner !== null && (
-        <p role="alert" data-testid="auth-banner" className="auth-banner">
-          {banner.message}
+    <AuthLayout>
+      <section className="auth-screen">
+        <h1>Set a new password</h1>
+        <p className="auth-subtitle">
+          Enter the 6-digit code we emailed you, then choose a new password.
         </p>
-      )}
-      <form
-        noValidate
-        onSubmit={(event) => {
-          event.preventDefault();
-          void form.submit(handleSubmit);
-        }}
-      >
-        <div className="auth-field">
-          <label htmlFor="reset-password">New password</label>
-          <input
-            id="reset-password"
-            name="password"
-            type="password"
-            autoComplete="new-password"
-            value={form.values.password}
-            onChange={(event) => form.setValue('password', event.target.value)}
-            aria-describedby={
-              form.fieldErrors.password !== undefined ? passwordErrorId : undefined
-            }
-          />
-          {form.fieldErrors.password?.map((message) => (
-            <p key={message} id={passwordErrorId} role="alert" className="auth-field-error">
-              {message}
-            </p>
-          ))}
-        </div>
-        <button type="submit" disabled={form.status === 'submitting'}>
-          {form.status === 'submitting' ? 'Setting…' : 'Set new password'}
-        </button>
-      </form>
-      <p>
-        <Link to="/forgot">Request a new reset link</Link>
-      </p>
-    </section>
+        {outcome === 'failed' && banner !== null && (
+          <p role="alert" data-testid="auth-banner" className="auth-banner">
+            {banner.message}
+          </p>
+        )}
+        <form
+          noValidate
+          onSubmit={(event) => {
+            event.preventDefault();
+            void form.submit(handleSubmit);
+          }}
+        >
+          <div className="auth-field">
+            <label htmlFor="reset-email">Email</label>
+            <input
+              id="reset-email"
+              name="email"
+              type="email"
+              autoComplete="email"
+              value={form.values.email}
+              onChange={(event) => form.setValue('email', event.target.value)}
+              aria-describedby={form.fieldErrors.email !== undefined ? emailErrorId : undefined}
+            />
+            {form.fieldErrors.email?.map((message) => (
+              <p key={message} id={emailErrorId} role="alert" className="auth-field-error">
+                {message}
+              </p>
+            ))}
+          </div>
+          <div className="auth-field">
+            <label htmlFor="reset-code">6-digit code</label>
+            <input
+              id="reset-code"
+              name="code"
+              type="text"
+              inputMode="numeric"
+              autoComplete="one-time-code"
+              maxLength={6}
+              value={form.values.code}
+              onChange={(event) =>
+                form.setValue('code', event.target.value.replace(/[^0-9]/g, ''))
+              }
+              aria-describedby={form.fieldErrors.code !== undefined ? codeErrorId : undefined}
+            />
+            {form.fieldErrors.code?.map((message) => (
+              <p key={message} id={codeErrorId} role="alert" className="auth-field-error">
+                {message}
+              </p>
+            ))}
+          </div>
+          <div className="auth-field">
+            <label htmlFor="reset-password">New password</label>
+            <input
+              id="reset-password"
+              name="password"
+              type="password"
+              autoComplete="new-password"
+              value={form.values.password}
+              onChange={(event) => form.setValue('password', event.target.value)}
+              aria-describedby={
+                form.fieldErrors.password !== undefined ? passwordErrorId : undefined
+              }
+            />
+            {form.fieldErrors.password?.map((message) => (
+              <p key={message} id={passwordErrorId} role="alert" className="auth-field-error">
+                {message}
+              </p>
+            ))}
+          </div>
+          <button type="submit" disabled={form.status === 'submitting'}>
+            {form.status === 'submitting' ? 'Setting…' : 'Set new password'}
+          </button>
+        </form>
+        <p>
+          <Link to="/forgot">Request a new code</Link>
+        </p>
+      </section>
+    </AuthLayout>
   );
 }

@@ -1,9 +1,10 @@
-// Component tests: forgot screen (T027) — TDD: written FIRST. FR-007: the
-// confirmation is ALWAYS the same neutral text — the app never reveals
-// whether the email has an account (the server always answers 202).
-import { cleanup, render, screen } from '@testing-library/react';
+// Component tests: forgot screen — now the entry to the 6-digit reset CODE
+// flow. FR-007: the request is always answered the same way, so the screen
+// simply moves on to the code form and never reveals whether an account exists.
+import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter, Route, Routes } from 'react-router';
+import type { JSX } from 'react';
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from '../../../lib/api-error.js';
 import * as authApi from '../api/auth-api.js';
@@ -20,12 +21,18 @@ vi.mock('../api/auth-api.js', () => ({
 
 const mockedForgot = vi.mocked(authApi.forgotPassword);
 
+function CodeStub(): JSX.Element {
+  const location = useLocation();
+  return <section data-testid="reset-stub">{location.search}</section>;
+}
+
 function renderForgot(): void {
   render(
     <MemoryRouter initialEntries={['/forgot']}>
       <SessionProvider>
         <Routes>
           <Route path="/forgot" element={<ForgotScreen />} />
+          <Route path="/reset" element={<CodeStub />} />
           <Route path="/login" element={<section data-testid="login-stub">login</section>} />
         </Routes>
       </SessionProvider>
@@ -36,7 +43,7 @@ function renderForgot(): void {
 async function submitEmail(email: string): Promise<void> {
   const userEv = userEvent.setup();
   await userEv.type(screen.getByLabelText('Email'), email);
-  await userEv.click(screen.getByRole('button', { name: 'Send reset link' }));
+  await userEv.click(screen.getByRole('button', { name: 'Send reset code' }));
 }
 
 beforeEach(() => {
@@ -45,31 +52,22 @@ beforeEach(() => {
 });
 
 describe('forgot screen (FR-007)', () => {
-  it('renders an email field and a Send reset link button', () => {
+  it('renders an email field and a Send reset code button', () => {
     renderForgot();
 
     expect(screen.getByLabelText('Email')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Send reset link' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Send reset code' })).toBeInTheDocument();
   });
 
-  it('shows the SAME neutral confirmation for a registered and an unregistered email', async () => {
+  it('moves to the code screen with the email, for any address (neutral)', async () => {
     mockedForgot.mockResolvedValue({ sent: true });
     renderForgot();
 
     await submitEmail('registered@user.test');
-    const first = await screen.findByTestId('forgot-confirmation');
-    const firstText = first.textContent ?? '';
 
-    // Fresh render (the success state replaces the form) — second email must
-    // produce the byte-identical confirmation.
-    cleanup();
-    renderForgot();
-    await submitEmail('someone-else@user.test');
-    const second = await screen.findByTestId('forgot-confirmation');
-
-    expect(second.textContent).toBe(firstText);
-    expect(firstText).toMatch(/reset link has been sent/i);
-    expect(mockedForgot).toHaveBeenCalledTimes(2);
+    expect(mockedForgot).toHaveBeenCalledWith('registered@user.test');
+    const stub = await screen.findByTestId('reset-stub');
+    expect(stub).toHaveTextContent('email=registered%40user.test');
   });
 
   it('blocks a malformed email locally WITHOUT a request (contract mirror)', async () => {
@@ -77,7 +75,7 @@ describe('forgot screen (FR-007)', () => {
 
     const userEv = userEvent.setup();
     await userEv.type(screen.getByLabelText('Email'), 'not-an-email');
-    await userEv.click(screen.getByRole('button', { name: 'Send reset link' }));
+    await userEv.click(screen.getByRole('button', { name: 'Send reset code' }));
 
     expect(await screen.findByText('Enter a valid email address.')).toBeInTheDocument();
     expect(mockedForgot).not.toHaveBeenCalled();
@@ -110,6 +108,6 @@ describe('forgot screen (FR-007)', () => {
     expect(await screen.findByTestId('auth-banner')).toHaveTextContent(
       'Something went wrong. Please try again.',
     );
-    expect(screen.getByRole('button', { name: 'Send reset link' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Send reset code' })).toBeEnabled();
   });
 });

@@ -42,11 +42,11 @@ export async function register(input: RegisterInput): Promise<{ user: PublicUser
   return { user: result.data.user };
 }
 
-/** POST /api/auth/verify-email → 200 { verified: true }. */
-export async function verifyEmail(token: string): Promise<{ verified: true }> {
+/** POST /api/auth/verify-email → 200 { verified: true } (emailed 6-digit code). */
+export async function verifyEmail(input: { email: string; code: string }): Promise<{ verified: true }> {
   const result = await request<{ verified: true }>('/api/auth/verify-email', {
     method: 'POST',
-    body: { token },
+    body: input,
   });
   return { verified: result.data.verified };
 }
@@ -126,12 +126,13 @@ export async function forgotPassword(email: string): Promise<{ sent: true }> {
 
 /** POST /api/auth/reset-password → 200 { reset: true }; revokes all sessions. */
 export async function resetPassword(input: {
-  token: string;
+  email: string;
+  code: string;
   password: string;
 }): Promise<{ reset: true }> {
   const result = await request<{ reset: true }>('/api/auth/reset-password', {
     method: 'POST',
-    body: { token: input.token, password: input.password },
+    body: input,
   });
   return { reset: result.data.reset };
 }

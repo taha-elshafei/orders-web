@@ -4,7 +4,8 @@
 // the server stays the source of truth (constitution I).
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter, Route, Routes } from 'react-router';
+import type { JSX } from 'react';
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from '../../../lib/api-error.js';
 import * as authApi from '../api/auth-api.js';
@@ -21,12 +22,18 @@ vi.mock('../api/auth-api.js', () => ({
 
 const mockedRegister = vi.mocked(authApi.register);
 
+function VerifyStub(): JSX.Element {
+  const location = useLocation();
+  return <section data-testid="verify-stub">{location.search}</section>;
+}
+
 function renderRegister(initialPath = '/register'): void {
   render(
     <MemoryRouter initialEntries={[initialPath]}>
       <SessionProvider>
         <Routes>
           <Route path="/register" element={<RegisterScreen />} />
+          <Route path="/verify" element={<VerifyStub />} />
           <Route path="/login" element={<section data-testid="login-stub">login</section>} />
         </Routes>
       </SessionProvider>
@@ -95,7 +102,7 @@ describe('register screen', () => {
     expect(mockedRegister).not.toHaveBeenCalled();
   });
 
-  it('shows the "check your inbox" confirmation on success', async () => {
+  it('moves to the code screen with the email on success', async () => {
     mockedRegister.mockResolvedValue({
       user: {
         id: '3f1c9e2a-0000-4000-8000-000000000002',
@@ -109,9 +116,8 @@ describe('register screen', () => {
 
     await fillAndSubmit('New User', 'fresh@user.test', 'passw0rd9');
 
-    expect(await screen.findByTestId('register-success')).toHaveTextContent(
-      /check your inbox/i,
-    );
+    const stub = await screen.findByTestId('verify-stub');
+    expect(stub).toHaveTextContent('email=fresh%40user.test');
     expect(mockedRegister).toHaveBeenCalledTimes(1);
   });
 
@@ -160,7 +166,7 @@ describe('register screen', () => {
         emailVerified: false,
       },
     });
-    await waitFor(() => expect(screen.getByTestId('register-success')).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByTestId('verify-stub')).toBeInTheDocument());
   });
 
   it('shows the duplicate-email banner with a go-to-sign-in action', async () => {

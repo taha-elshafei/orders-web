@@ -1,77 +1,75 @@
 /**
- * Verify screen (T025) — US3. Reads `?token=` (URLSearchParams — the token is
- * never stored or logged) and reports EXACTLY one of three outcomes (FR-005):
- * verified / already used / expired-invalid. Failure states offer the resend
- * action with a neutral always-sent confirmation (FR-006); a missing or empty
- * token shows the invalid outcome WITHOUT any request (spec edge case).
+ * Verify screen — the second half of registration. The API emails a 6-digit
+ * code (no links); this screen collects the email (pre-filled from
+ * `?email=`) plus the code, and reports verified / already-used / invalid.
+ * Failure states offer a resend with a neutral confirmation.
  */
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import type { JSX } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { ApiError } from '../../../lib/api-error.js';
+import { fieldErrorsFromApi, useMiniForm } from '../../../lib/form.js';
 import * as authApi from '../api/auth-api.js';
-
-type Outcome =
-  | { state: 'verifying' }
-  | { state: 'success' }
-  | { state: 'already-used' }
-  | { state: 'invalid' }
-  | { state: 'failed'; message: string; correlationId: string | null };
+import { AuthLayout } from './auth-layout.js';
 
 const RESEND_CONFIRMATION =
-  'If that email address can be verified, a new link has been sent.';
+  'If that email address can be verified, a new code has been sent.';
+
+type Outcome = 'form' | 'success' | 'already-used' | 'invalid';
+type Banner = { message: string; correlationId: string | null };
 
 export function VerifyScreen(): JSX.Element {
   const [searchParams] = useSearchParams();
-  const [outcome, setOutcome] = useState<Outcome>({ state: 'verifying' });
-  const [resendEmail, setResendEmail] = useState('');
+  const form = useMiniForm({
+    email: searchParams.get('email') ?? '',
+    code: '',
+  });
+  const [outcome, setOutcome] = useState<Outcome>('form');
+  const [banner, setBanner] = useState<Banner | null>(null);
   const [resendSent, setResendSent] = useState(false);
   const [resendBusy, setResendBusy] = useState(false);
-  // The effect consumes the token from the URL exactly once per mount.
-  const token = searchParams.get('token') ?? '';
-  const consumedRef = useRef(false);
 
-  useEffect(() => {
-    if (consumedRef.current) return;
-    consumedRef.current = true;
-    const run = async (): Promise<void> => {
-      if (token.length === 0) {
-        setOutcome({ state: 'invalid' }); // no request for an absent token
-        return;
+  async function handleSubmit(): Promise<void> {
+    setBanner(null);
+    form.clearFieldErrors();
+
+    if (!/^[0-9]{6}$/.test(form.values.code.trim())) {
+      form.setFieldErrors({ code: ['Enter the 6-digit code from the email.'] });
+      return;
+    }
+
+    try {
+      await authApi.verifyEmail({
+        email: form.values.email.trim(),
+        code: form.values.code.trim(),
+      });
+      setOutcome('success');
+    } catch (error: unknown) {
+      if (error instanceof ApiError && error.code === 'TOKEN_ALREADY_USED') {
+        setOutcome('already-used');
+      } else if (error instanceof ApiError && error.code === 'TOKEN_INVALID_OR_EXPIRED') {
+        setOutcome('invalid');
+      } else if (error instanceof ApiError) {
+        setBanner({ message: error.message, correlationId: error.correlationId });
+        form.setFieldErrors(fieldErrorsFromApi(error));
+      } else {
+        setBanner({
+          message: 'Something went wrong. Please try again.',
+          correlationId: null,
+        });
       }
-      try {
-        await authApi.verifyEmail(token);
-        setOutcome({ state: 'success' });
-      } catch (error: unknown) {
-        if (error instanceof ApiError && error.code === 'TOKEN_ALREADY_USED') {
-          setOutcome({ state: 'already-used' });
-        } else if (error instanceof ApiError && error.code === 'TOKEN_INVALID_OR_EXPIRED') {
-          setOutcome({ state: 'invalid' });
-        } else {
-          setOutcome({
-            state: 'failed',
-            message:
-              error instanceof ApiError
-                ? error.message
-                : 'Something went wrong. Please try again.',
-            correlationId: error instanceof ApiError ? error.correlationId : null,
-          });
-        }
-      }
-    };
-    void run();
-  }, [token]);
+    }
+  }
 
   async function handleResend(): Promise<void> {
-    if (resendEmail.trim().length === 0) return;
+    if (form.values.email.trim().length === 0) return;
     setResendBusy(true);
     try {
-      await authApi.resendVerification(resendEmail.trim());
+      await authApi.resendVerification(form.values.email.trim());
       setResendSent(true);
+      setOutcome('form');
     } catch (error: unknown) {
-      // The resend call itself can still fail (rate limit, network) — surfaced.
-      setOutcome({
-        state: 'failed',
+      setBanner({
         message:
           error instanceof ApiError
             ? error.message
@@ -83,68 +81,129 @@ export function VerifyScreen(): JSX.Element {
     }
   }
 
-  const failureStates = outcome.state === 'already-used' || outcome.state === 'invalid';
+  if (outcome === 'success') {
+    return (
+      <AuthLayout>
+        <section className="auth-screen">
+          <h1>Email verified</h1>
+          <p data-testid="verify-success" role="status" className="auth-notice">
+            Your email is verified. Your account is ready — sign in to continue.
+          </p>
+          <p>
+            <Link to="/login">Go to sign in</Link>
+          </p>
+        </section>
+      </AuthLayout>
+    );
+  }
+
+  if (outcome === 'already-used') {
+    return (
+      <AuthLayout>
+        <section className="auth-screen">
+          <h1>Email verification</h1>
+          <p data-testid="verify-already-used" role="alert" className="auth-banner">
+            This email is already verified. Sign in to continue.
+          </p>
+          <p>
+            <Link to="/login">Go to sign in</Link>
+          </p>
+        </section>
+      </AuthLayout>
+    );
+  }
+
+  const emailErrorId = 'verify-email-error';
+  const codeErrorId = 'verify-code-error';
 
   return (
-    <section className="auth-screen">
-      <h1>Email verification</h1>
-      {outcome.state === 'verifying' && (
-        <p data-testid="verify-loading" role="status" className="auth-notice">
-          Verifying your email…
+    <AuthLayout>
+      <section className="auth-screen">
+        <h1>Enter your code</h1>
+        <p className="auth-subtitle">
+          We emailed a 6-digit code. Enter it below to confirm your email.
         </p>
-      )}
-      {outcome.state === 'success' && (
-        <p data-testid="verify-success" role="status" className="auth-notice">
-          Your email is verified. Your account is ready.
-        </p>
-      )}
-      {outcome.state === 'already-used' && (
-        <p data-testid="verify-already-used" role="alert" className="auth-banner">
-          This link was already used. Request a fresh one below.
-        </p>
-      )}
-      {outcome.state === 'invalid' && (
-        <p data-testid="verify-invalid" role="alert" className="auth-banner">
-          This link is invalid or has expired. Request a fresh one below.
-        </p>
-      )}
-      {outcome.state === 'failed' && (
-        <p role="alert" data-testid="auth-banner" className="auth-banner">
-          {outcome.message}
-        </p>
-      )}
-      {failureStates && !resendSent && (
+        {outcome === 'invalid' && (
+          <p data-testid="verify-invalid" role="alert" className="auth-banner">
+            That code is invalid or has expired. Request a fresh one below.
+          </p>
+        )}
+        {banner !== null && (
+          <p role="alert" data-testid="auth-banner" className="auth-banner">
+            {banner.message}
+          </p>
+        )}
         <form
-          className="verify-resend"
+          noValidate
           onSubmit={(event) => {
             event.preventDefault();
-            void handleResend();
+            void form.submit(handleSubmit);
           }}
         >
           <div className="auth-field">
-            <label htmlFor="verify-resend-email">Email</label>
+            <label htmlFor="verify-email">Email</label>
             <input
-              id="verify-resend-email"
+              id="verify-email"
               name="email"
               type="email"
               autoComplete="email"
-              value={resendEmail}
-              onChange={(event) => setResendEmail(event.target.value)}
+              value={form.values.email}
+              onChange={(event) => form.setValue('email', event.target.value)}
+              aria-describedby={
+                form.fieldErrors.email !== undefined ? emailErrorId : undefined
+              }
             />
+            {form.fieldErrors.email?.map((message) => (
+              <p key={message} id={emailErrorId} role="alert" className="auth-field-error">
+                {message}
+              </p>
+            ))}
           </div>
-          <button type="submit" disabled={resendBusy}>
-            Resend verification email
+          <div className="auth-field">
+            <label htmlFor="verify-code">6-digit code</label>
+            <input
+              id="verify-code"
+              name="code"
+              type="text"
+              inputMode="numeric"
+              autoComplete="one-time-code"
+              maxLength={6}
+              value={form.values.code}
+              onChange={(event) =>
+                form.setValue('code', event.target.value.replace(/[^0-9]/g, ''))
+              }
+              aria-describedby={form.fieldErrors.code !== undefined ? codeErrorId : undefined}
+            />
+            {form.fieldErrors.code?.map((message) => (
+              <p key={message} id={codeErrorId} role="alert" className="auth-field-error">
+                {message}
+              </p>
+            ))}
+          </div>
+          <button type="submit" disabled={form.status === 'submitting'}>
+            {form.status === 'submitting' ? 'Verifying…' : 'Verify email'}
           </button>
         </form>
-      )}
-      {resendSent && (
-        <p role="status" data-testid="resend-confirmation" className="auth-notice">
-          {RESEND_CONFIRMATION}
+        {resendSent ? (
+          <p role="status" data-testid="resend-confirmation" className="auth-notice">
+            {RESEND_CONFIRMATION}
+          </p>
+        ) : (
+          <p>
+            Didn&apos;t get a code?{' '}
+            <button
+              type="button"
+              onClick={() => void handleResend()}
+              disabled={resendBusy}
+            >
+              {resendBusy ? 'Sending…' : 'Send a new code'}
+            </button>
+          </p>
+        )}
+        <p>
+          <Link to="/login">Go to sign in</Link>
         </p>
-      )}
-      <p>
-        <Link to="/login">Go to sign in</Link>
-      </p>
-    </section>
+      </section>
+    </AuthLayout>
   );
 }

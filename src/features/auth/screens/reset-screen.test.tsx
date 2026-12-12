@@ -1,7 +1,6 @@
-// Component tests: reset screen (T027) — TDD: written FIRST. Same one-time
-// token discipline as the verify screen: a missing/empty `?token=` shows the
-// invalid state WITHOUT a request; the password mirror rules quote the exact
-// violated rule; the three link outcomes match data-model.md.
+// Component tests: reset screen — 6-digit code + new password. The email is
+// pre-filled from `?email=`; the password mirror rules quote the exact
+// violated rule; invalid/expired codes offer a fresh-code path.
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router';
@@ -21,7 +20,7 @@ vi.mock('../api/auth-api.js', () => ({
 
 const mockedReset = vi.mocked(authApi.resetPassword);
 
-function renderReset(search = '?token=tok-abc'): void {
+function renderReset(search = '?email=reset%40user.test'): void {
   render(
     <MemoryRouter initialEntries={[`/reset${search}`]}>
       <SessionProvider>
@@ -35,9 +34,12 @@ function renderReset(search = '?token=tok-abc'): void {
   );
 }
 
-async function fillAndSubmit(password: string): Promise<void> {
+async function fillAndSubmit(code: string, password: string): Promise<void> {
   const userEv = userEvent.setup();
-  if (password.length > 0) await userEv.type(screen.getByLabelText('New password'), password);
+  if (code.length > 0) await userEv.type(screen.getByLabelText('6-digit code'), code);
+  if (password.length > 0) {
+    await userEv.type(screen.getByLabelText('New password'), password);
+  }
   await userEv.click(screen.getByRole('button', { name: 'Set new password' }));
 }
 
@@ -46,37 +48,40 @@ beforeEach(() => {
   vi.mocked(authApi.refresh).mockRejectedValue(new Error('no session'));
 });
 
-describe('reset screen (FR-008)', () => {
-  it('shows success and invites to sign in with the NEW password', async () => {
+describe('reset screen (6-digit code)', () => {
+  it('pre-fills the email and resets with the code + new password', async () => {
     mockedReset.mockResolvedValue({ reset: true });
     renderReset();
 
-    await fillAndSubmit('new-pass-99');
+    expect(screen.getByLabelText('Email')).toHaveValue('reset@user.test');
+    await fillAndSubmit('123456', 'new-pass-99');
 
-    expect(mockedReset).toHaveBeenCalledWith({ token: 'tok-abc', password: 'new-pass-99' });
+    expect(mockedReset).toHaveBeenCalledWith({
+      email: 'reset@user.test',
+      code: '123456',
+      password: 'new-pass-99',
+    });
     const success = await screen.findByTestId('reset-success');
     expect(success).toHaveTextContent(/sign in with your new password/i);
-    expect(screen.getByRole('link', { name: 'Go to sign in' })).toHaveAttribute('href', '/login');
+    expect(screen.getByRole('link', { name: 'Go to sign in' })).toHaveAttribute(
+      'href',
+      '/login',
+    );
   });
 
-  it('shows the invalid state for a missing ?token= WITHOUT a request', async () => {
-    renderReset('');
+  it('blocks a short code before the wire', async () => {
+    renderReset();
 
-    expect(await screen.findByTestId('reset-invalid')).toBeInTheDocument();
+    await fillAndSubmit('12', 'new-pass-99');
+
     expect(mockedReset).not.toHaveBeenCalled();
-  });
-
-  it('shows the invalid state for an EMPTY ?token= WITHOUT a request', async () => {
-    renderReset('?token=');
-
-    expect(await screen.findByTestId('reset-invalid')).toBeInTheDocument();
-    expect(mockedReset).not.toHaveBeenCalled();
+    expect(screen.getByRole('alert')).toHaveTextContent(/6-digit code/i);
   });
 
   it('blocks locally-invalid passwords WITHOUT a request (mirror rules)', async () => {
     renderReset();
 
-    await fillAndSubmit('shxrt');
+    await fillAndSubmit('123456', 'shxrt');
 
     expect(
       await screen.findByText('Password must be at least 8 characters long.'),
@@ -85,29 +90,18 @@ describe('reset screen (FR-008)', () => {
     expect(mockedReset).not.toHaveBeenCalled();
   });
 
-  it('shows "link already used" with a request-new action on TOKEN_ALREADY_USED', async () => {
-    mockedReset.mockRejectedValue(new ApiError('TOKEN_ALREADY_USED', 'This link was already used.'));
-    renderReset();
-
-    await fillAndSubmit('new-pass-99');
-
-    expect(await screen.findByTestId('reset-already-used')).toHaveTextContent(/already used/i);
-    expect(screen.getByRole('link', { name: 'Request a new reset link' })).toHaveAttribute(
-      'href',
-      '/forgot',
-    );
-  });
-
-  it('shows "expired or invalid" with a request-new action on TOKEN_INVALID_OR_EXPIRED', async () => {
+  it('shows "invalid or expired" with a fresh-code link on TOKEN_INVALID_OR_EXPIRED', async () => {
     mockedReset.mockRejectedValue(
-      new ApiError('TOKEN_INVALID_OR_EXPIRED', 'This link is invalid or has expired.'),
+      new ApiError('TOKEN_INVALID_OR_EXPIRED', 'This code is invalid or has expired.'),
     );
     renderReset();
 
-    await fillAndSubmit('new-pass-99');
+    await fillAndSubmit('123456', 'new-pass-99');
 
-    expect(await screen.findByTestId('reset-invalid')).toHaveTextContent(/invalid or has expired/i);
-    expect(screen.getByRole('link', { name: 'Request a new reset link' })).toHaveAttribute(
+    expect(await screen.findByTestId('reset-invalid')).toHaveTextContent(
+      /invalid or has expired/i,
+    );
+    expect(screen.getByRole('link', { name: 'Request a new code' })).toHaveAttribute(
       'href',
       '/forgot',
     );
@@ -119,7 +113,7 @@ describe('reset screen (FR-008)', () => {
     );
     renderReset();
 
-    await fillAndSubmit('new-pass-99');
+    await fillAndSubmit('123456', 'new-pass-99');
 
     expect(await screen.findByTestId('auth-banner')).toHaveTextContent(
       'Something went wrong. Please try again.',
@@ -134,6 +128,7 @@ describe('reset screen (FR-008)', () => {
     renderReset();
 
     const userEv = userEvent.setup();
+    await userEv.type(screen.getByLabelText('6-digit code'), '123456');
     await userEv.type(screen.getByLabelText('New password'), 'new-pass-99');
     const button = screen.getByRole('button', { name: 'Set new password' });
     await userEv.click(button);

@@ -7,7 +7,7 @@
  */
 import { useState } from 'react';
 import type { JSX } from 'react';
-import { Link } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 import { ApiError } from '../../../lib/api-error.js';
 import { fieldErrorsFromApi, useMiniForm, type FieldErrors } from '../../../lib/form.js';
 import * as authApi from '../api/auth-api.js';
@@ -36,7 +36,7 @@ type Banner = { message: string; correlationId: string | null; duplicateEmail?: 
 export function RegisterScreen(): JSX.Element {
   const form = useMiniForm({ name: '', email: '', password: '' });
   const [banner, setBanner] = useState<Banner | null>(null);
-  const [registered, setRegistered] = useState(false);
+  const navigate = useNavigate();
 
   async function handleSubmit(): Promise<void> {
     setBanner(null);
@@ -55,7 +55,8 @@ export function RegisterScreen(): JSX.Element {
         email: form.values.email.trim(),
         password: form.values.password,
       });
-      setRegistered(true);
+      // The API emails a 6-digit code; the next screen collects it.
+      void navigate(`/verify?email=${encodeURIComponent(form.values.email.trim())}`);
     } catch (error: unknown) {
       if (error instanceof ApiError) {
         setBanner({
@@ -71,23 +72,6 @@ export function RegisterScreen(): JSX.Element {
         });
       }
     }
-  }
-
-  if (registered) {
-    return (
-      <AuthLayout>
-        <section className="auth-screen">
-          <h1>Check your inbox</h1>
-          <p data-testid="register-success" className="auth-notice">
-            Your account has been created. Check your inbox for a verification
-            link — you can sign in once your email is verified.
-          </p>
-          <p>
-            <Link to="/login">Go to sign in</Link>
-          </p>
-        </section>
-      </AuthLayout>
-    );
   }
 
   const nameErrorId = 'register-name-error';
