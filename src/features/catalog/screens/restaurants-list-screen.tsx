@@ -122,8 +122,16 @@ export function RestaurantsListScreen(): JSX.Element {
                 data-testid={`restaurant-card-${restaurant.id}`}
                 to={`/restaurants/${restaurant.id}`}
               >
-                <span className={`catalog-card-art ${cuisineArtTone(restaurant.cuisine)}`}>
-                  <CuisineArt cuisine={restaurant.cuisine} />
+                <span
+                  className={`catalog-card-art ${
+                    restaurant.imageUrl ? 'catalog-card-photo' : cuisineArtTone(restaurant.cuisine)
+                  }`}
+                >
+                  {restaurant.imageUrl ? (
+                    <img src={restaurant.imageUrl} alt="" loading="lazy" decoding="async" />
+                  ) : (
+                    <CuisineArt cuisine={restaurant.cuisine} />
+                  )}
                   <span className="catalog-cuisine">{restaurant.cuisine}</span>
                 </span>
                 <span className="catalog-card-body">

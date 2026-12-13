@@ -49,6 +49,7 @@ const dish: DishDetailsResult = {
     name: 'Koshary Plate',
     description: 'Rice, lentils, pasta, crispy onions.',
     pricePiastres: 5500,
+    imageUrl: '/images/dishes/koshary.jpg',
     isAvailable: false,
   },
   restaurant: { id: RESTAURANT_ID, name: 'El Shafei Kitchen', cuisine: 'Egyptian' },
@@ -119,6 +120,10 @@ describe('dish details screen', () => {
     );
     expect(screen.getByTestId('dish-price')).toHaveTextContent('EGP 55.00'); // 5500 piastres
     expect(screen.getByTestId('dish-restaurant-name')).toHaveTextContent('El Shafei Kitchen');
+    expect(screen.getByTestId('dish-details').querySelector('img.dish-hero-img')).toHaveAttribute(
+      'src',
+      '/images/dishes/koshary.jpg',
+    );
   });
 
   it('marks an unavailable dish visibly (FR-005)', async () => {

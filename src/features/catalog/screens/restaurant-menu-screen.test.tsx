@@ -47,6 +47,7 @@ const menu: RestaurantMenuResult = {
     name: 'El Shafei Kitchen',
     cuisine: 'Egyptian',
     description: 'Homestyle Egyptian plates from local kitchens.',
+    imageUrl: '/images/restaurants/el-shafei-kitchen.jpg',
   },
   categories: [
     {
@@ -59,6 +60,7 @@ const menu: RestaurantMenuResult = {
           name: 'Lentil Soup',
           description: 'Warm red lentil soup with cumin.',
           pricePiastres: 2000,
+          imageUrl: '/images/dishes/lentil-soup.jpg',
           isAvailable: true,
         },
       ],
@@ -73,6 +75,7 @@ const menu: RestaurantMenuResult = {
           name: 'Koshary Plate',
           description: 'Rice, lentils, pasta, crispy onions.',
           pricePiastres: 5500,
+          imageUrl: null,
           isAvailable: false, // visible but marked unavailable
         },
       ],
@@ -139,6 +142,26 @@ describe('restaurant menu screen', () => {
     );
     expect(screen.getByTestId('menu-category-Starters')).toBeInTheDocument();
     expect(screen.getByTestId('menu-category-Main Dishes')).toBeInTheDocument();
+  });
+
+  it('shows the restaurant photo and each dish thumbnail', async () => {
+    mocked.mockResolvedValue(menu);
+    renderMenu();
+
+    const header = await screen.findByTestId('restaurant-menu');
+    expect(header.querySelector('.menu-hero-photo')).toHaveAttribute(
+      'src',
+      '/images/restaurants/el-shafei-kitchen.jpg',
+    );
+
+    const soup = screen.getByTestId('menu-item-eeeeeeee-bbbb-4bbb-8bbb-bbbbbbbbbbbb');
+    expect(soup.querySelector('img.menu-item-thumb')).toHaveAttribute(
+      'src',
+      '/images/dishes/lentil-soup.jpg',
+    );
+
+    const koshary = screen.getByTestId('menu-item-eeeeeeee-dddd-4ddd-8ddd-dddddddddddd');
+    expect(koshary.querySelector('img.menu-item-thumb')).toBeNull();
   });
 
   it('shows each item with its description and EGP-formatted price', async () => {

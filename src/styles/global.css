@@ -263,6 +263,19 @@ body {
     @apply scale-110 -rotate-3;
   }
 
+  /* Real photo art: fills the card header, zooms gently on hover. */
+  .catalog-card-photo {
+    @apply h-44 overflow-hidden border-b border-line/50 bg-paper;
+  }
+
+  .catalog-card-art.catalog-card-photo img {
+    @apply h-full w-full object-cover transition-transform duration-500;
+  }
+
+  .catalog-card:hover .catalog-card-art.catalog-card-photo img {
+    @apply scale-105;
+  }
+
   .catalog-cuisine {
     @apply absolute -bottom-3 left-4 rounded-full border border-line/60 bg-white px-3 py-1 text-xs font-bold text-ink shadow-card;
   }
@@ -334,6 +347,10 @@ body {
     @apply pointer-events-none absolute right-8 bottom-3 hidden md:block;
   }
 
+  .menu-hero-photo {
+    @apply h-44 w-72 rounded-2xl border-4 border-white/70 object-cover shadow-card;
+  }
+
   .menu-category {
     @apply mt-10;
   }
@@ -353,6 +370,18 @@ body {
 
   .menu-item {
     @apply flex flex-col gap-1 border-b border-line/60 py-4 last:border-0;
+  }
+
+  .menu-item-row {
+    @apply flex items-start gap-4;
+  }
+
+  .menu-item-copy {
+    @apply min-w-0 flex-1;
+  }
+
+  .menu-item-thumb {
+    @apply size-16 shrink-0 rounded-xl border border-line/60 object-cover shadow-sm sm:size-20;
   }
 
   .menu-item-line {
@@ -390,6 +419,14 @@ body {
 
   .dish-hero-art {
     @apply flex size-24 shrink-0 items-center justify-center rounded-2xl border border-line/60 bg-white/80 shadow-card md:size-28;
+  }
+
+  .dish-hero-art.has-photo {
+    @apply overflow-hidden border-0 p-0;
+  }
+
+  .dish-hero-img {
+    @apply size-full rounded-2xl object-cover;
   }
 
   .dish-hero-art svg {

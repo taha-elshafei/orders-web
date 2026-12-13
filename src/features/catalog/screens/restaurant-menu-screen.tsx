@@ -29,6 +29,7 @@ type MenuState =
       restaurantName: string;
       restaurantId: string;
       restaurantCuisine: string;
+      restaurantImageUrl: string | null;
       categories: NonNullable<Awaited<ReturnType<typeof getRestaurantMenu>>>['categories'];
     }
   | { kind: 'not-found' }
@@ -51,6 +52,7 @@ export function RestaurantMenuScreen(): JSX.Element {
           restaurantName: result.restaurant.name,
           restaurantId: result.restaurant.id,
           restaurantCuisine: result.restaurant.cuisine,
+          restaurantImageUrl: result.restaurant.imageUrl,
           categories: result.categories,
         });
       })
@@ -111,7 +113,17 @@ export function RestaurantMenuScreen(): JSX.Element {
         <h1 data-testid="menu-restaurant-name">{state.restaurantName}</h1>
         <span className="menu-hero-chip">{state.restaurantCuisine}</span>
         <span className="menu-hero-art" aria-hidden="true">
-          <ClocheArt className="w-32" />
+          {state.restaurantImageUrl ? (
+            <img
+              className="menu-hero-photo"
+              src={state.restaurantImageUrl}
+              alt=""
+              loading="lazy"
+              decoding="async"
+            />
+          ) : (
+            <ClocheArt className="w-32" />
+          )}
         </span>
       </header>
 
@@ -205,50 +217,73 @@ function MenuItemRow({ item, restaurantId }: { item: PublicMenuItem; restaurantI
 
   return (
     <li className="menu-item" data-testid={`menu-item-${item.id}`}>
-      <div className="menu-item-line">
-        <Link
-          to={`/restaurants/${restaurantId}/dishes/${item.id}`}
-          className="menu-item-name"
-        >
-          {item.name}
-        </Link>
-        {!item.isAvailable && (
-          <span className="menu-item-unavailable">Unavailable</span>
+      <div className="menu-item-row">
+        {item.imageUrl && (
+          <img
+            className="menu-item-thumb"
+            src={item.imageUrl}
+            alt=""
+            loading="lazy"
+            decoding="async"
+          />
         )}
-        <span className="menu-item-leader" aria-hidden="true" />
-        <span className="menu-item-price">{formatPrice(item.pricePiastres)}</span>
-        {item.isAvailable && (
-          <button
-            type="button"
-            className="menu-item-add"
-            data-testid={`menu-item-add-${item.id}`}
-            aria-label={`Add ${item.name} to cart`}
-            disabled={adding}
-            onClick={handleAdd}
-          >
-            {adding ? 'Adding…' : 'Add'}
-          </button>
-        )}
+        <div className="menu-item-copy">
+          <div className="menu-item-line">
+            <Link
+              to={`/restaurants/${restaurantId}/dishes/${item.id}`}
+              className="menu-item-name"
+            >
+              {item.name}
+            </Link>
+            {!item.isAvailable && (
+              <span className="menu-item-unavailable">Unavailable</span>
+            )}
+            <span className="menu-item-leader" aria-hidden="true" />
+            <span className="menu-item-price">{formatPrice(item.pricePiastres)}</span>
+            {item.isAvailable && (
+              <button
+                type="button"
+                className="menu-item-add"
+                data-testid={`menu-item-add-${item.id}`}
+                aria-label={`Add ${item.name} to cart`}
+                disabled={adding}
+                onClick={handleAdd}
+              >
+                {adding ? 'Adding…' : 'Add'}
+              </button>
+            )}
+          </div>
+          <p className="menu-item-desc">{item.description}</p>
+          {feedback?.kind === 'added' && (
+            <p
+              className="add-feedback"
+              data-kind="added"
+              data-testid="menu-item-added"
+              role="status"
+            >
+              Added to cart.
+            </p>
+          )}
+          {feedback?.kind === 'error' && (
+            <p
+              className="add-feedback"
+              data-kind="error"
+              data-testid="menu-item-error"
+              role="alert"
+            >
+              {feedback.message}
+            </p>
+          )}
+          {feedback?.kind === 'conflict' && (
+            <ReplaceCartPrompt
+              message={feedback.message}
+              onReplace={handleReplace}
+              onKeep={() => setFeedback(null)}
+              busy={adding}
+            />
+          )}
+        </div>
       </div>
-      <p className="menu-item-desc">{item.description}</p>
-      {feedback?.kind === 'added' && (
-        <p className="add-feedback" data-kind="added" data-testid="menu-item-added" role="status">
-          Added to cart.
-        </p>
-      )}
-      {feedback?.kind === 'error' && (
-        <p className="add-feedback" data-kind="error" data-testid="menu-item-error" role="alert">
-          {feedback.message}
-        </p>
-      )}
-      {feedback?.kind === 'conflict' && (
-        <ReplaceCartPrompt
-          message={feedback.message}
-          onReplace={handleReplace}
-          onKeep={() => setFeedback(null)}
-          busy={adding}
-        />
-      )}
     </li>
   );
 }

@@ -24,12 +24,14 @@ const restaurants: PublicRestaurant[] = [
     name: 'El Shafei Kitchen',
     cuisine: 'Egyptian',
     description: 'Homestyle Egyptian plates from local kitchens.',
+    imageUrl: '/images/restaurants/el-shafei-kitchen.jpg',
   },
   {
     id: 'eeeeeeee-2222-4222-8222-222222222222',
     name: 'Trattoria Cairo',
     cuisine: 'Italian',
     description: 'Classic pasta and pizza, Cairo style.',
+    imageUrl: null,
   },
 ];
 
@@ -78,6 +80,20 @@ describe('restaurants list screen (public home)', () => {
     expect(screen.getByTestId('restaurant-card-eeeeeeee-2222-4222-8222-222222222222')).toHaveTextContent(
       'Trattoria Cairo',
     );
+  });
+
+  it('shows the restaurant photo when provided and illustrated art otherwise', async () => {
+    mocked.mockResolvedValue(listResult());
+    renderList();
+
+    const shafei = await screen.findByTestId('restaurant-card-eeeeeeee-1111-4111-8111-111111111111');
+    expect(shafei.querySelector('img')).toHaveAttribute(
+      'src',
+      '/images/restaurants/el-shafei-kitchen.jpg',
+    );
+
+    const trattoria = screen.getByTestId('restaurant-card-eeeeeeee-2222-4222-8222-222222222222');
+    expect(trattoria.querySelector('img')).toBeNull();
   });
 
   it('navigates to the restaurant menu on card click', async () => {
@@ -130,6 +146,7 @@ describe('search mode (US3, research R6 — same list screen with ?q=)', () => {
     name: 'El Shafei Kitchen',
     cuisine: 'Egyptian',
     description: 'Homestyle Egyptian plates from local kitchens.',
+    imageUrl: null,
     matchedDishNames: ['Koshary Plate'],
   };
 

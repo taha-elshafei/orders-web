@@ -11,6 +11,8 @@ export type PublicRestaurant = {
   name: string;
   cuisine: string;
   description: string;
+  /** web-relative photo path served by the web app, or null for no photo */
+  imageUrl: string | null;
 };
 
 export type RestaurantListResult = {
@@ -32,6 +34,8 @@ export type PublicMenuItem = {
   description: string;
   /** integer piastres — 5500 = EGP 55.00; the web layer formats EGP (R4). */
   pricePiastres: number;
+  /** web-relative photo path served by the web app, or null for no photo */
+  imageUrl: string | null;
   isAvailable: boolean;
 };
 

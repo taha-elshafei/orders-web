@@ -174,8 +174,21 @@ export function DishDetailsScreen(): JSX.Element {
 
       <div className="dish-card">
         <div className="dish-hero">
-          <span className={`dish-hero-art ${cuisineArtTone(restaurant.cuisine)}`} aria-hidden="true">
-            <CuisineArt cuisine={restaurant.cuisine} />
+          <span
+            className={`dish-hero-art ${dish.imageUrl ? 'has-photo' : cuisineArtTone(restaurant.cuisine)}`}
+            aria-hidden="true"
+          >
+            {dish.imageUrl ? (
+              <img
+                className="dish-hero-img"
+                src={dish.imageUrl}
+                alt=""
+                loading="lazy"
+                decoding="async"
+              />
+            ) : (
+              <CuisineArt cuisine={restaurant.cuisine} />
+            )}
           </span>
           <div>
             <div className="dish-title">
