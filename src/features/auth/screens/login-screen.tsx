@@ -10,25 +10,19 @@ import { ApiError } from '../../../lib/api-error.js';
 import { fieldErrorsFromApi, useMiniForm } from '../../../lib/form.js';
 import * as authApi from '../api/auth-api.js';
 import { AuthLayout } from './auth-layout.js';
+import { PasswordInput } from './password-input.js';
 import { useSession } from '../session/session-context.js';
 
 type Banner = { message: string; correlationId: string | null };
-
-const RESEND_CONFIRMATION =
-  'If that email address can be verified, a new link has been sent.';
 
 export function LoginScreen(): JSX.Element {
   const session = useSession();
   const navigate = useNavigate();
   const form = useMiniForm({ email: '', password: '' });
   const [banner, setBanner] = useState<Banner | null>(null);
-  const [verifyFirst, setVerifyFirst] = useState(false);
-  const [resendSent, setResendSent] = useState(false);
 
   async function handleSubmit(): Promise<void> {
     setBanner(null);
-    setVerifyFirst(false);
-    setResendSent(false);
     form.clearFieldErrors();
     try {
       const { user: signedIn } = await authApi.login({
@@ -41,24 +35,6 @@ export function LoginScreen(): JSX.Element {
       if (error instanceof ApiError) {
         setBanner({ message: error.message, correlationId: error.correlationId });
         form.setFieldErrors(fieldErrorsFromApi(error));
-        if (error.code === 'AUTH_EMAIL_NOT_VERIFIED') setVerifyFirst(true);
-      } else {
-        setBanner({
-          message: 'Something went wrong. Please try again.',
-          correlationId: null,
-        });
-      }
-    }
-  }
-
-  async function handleResend(): Promise<void> {
-    setBanner(null);
-    try {
-      await authApi.resendVerification(form.values.email);
-      setResendSent(true);
-    } catch (error: unknown) {
-      if (error instanceof ApiError) {
-        setBanner({ message: error.message, correlationId: error.correlationId });
       } else {
         setBanner({
           message: 'Something went wrong. Please try again.',
@@ -86,16 +62,6 @@ export function LoginScreen(): JSX.Element {
             {banner.message}
           </p>
         )}
-        {resendSent && (
-          <p role="status" data-testid="resend-confirmation" className="auth-notice">
-            {RESEND_CONFIRMATION}
-          </p>
-        )}
-        {verifyFirst && !resendSent && (
-          <button type="button" data-testid="resend-verification" onClick={() => void handleResend()}>
-            Resend verification email
-          </button>
-        )}
         <form
           noValidate
           onSubmit={(event) => {
@@ -122,14 +88,13 @@ export function LoginScreen(): JSX.Element {
           </div>
           <div className="auth-field">
             <label htmlFor="login-password">Password</label>
-            <input
+            <PasswordInput
               id="login-password"
               name="password"
-              type="password"
               autoComplete="current-password"
               value={form.values.password}
-              onChange={(event) => form.setValue('password', event.target.value)}
-              aria-describedby={
+              onChange={(value) => form.setValue('password', value)}
+              describedBy={
                 form.fieldErrors.password !== undefined ? passwordErrorId : undefined
               }
             />

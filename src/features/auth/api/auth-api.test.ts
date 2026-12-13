@@ -13,9 +13,7 @@ import {
   me,
   refresh,
   register,
-  resendVerification,
   resetPassword,
-  verifyEmail,
   type PublicUser,
 } from './auth-api.js';
 
@@ -120,21 +118,8 @@ describe('auth-api', () => {
     expect(getAccessToken()).toBeNull();
   });
 
-  it('verify / resend / forgot / reset hit their exact endpoints', async () => {
-    mockedRequest.mockResolvedValue(ok({ verified: true }));
-    await verifyEmail({ email: 'a@b.com', code: '123456' });
-    expect(mockedRequest).toHaveBeenLastCalledWith('/api/auth/verify-email', {
-      method: 'POST',
-      body: { email: 'a@b.com', code: '123456' },
-    });
-
+  it('forgot / reset hit their exact endpoints', async () => {
     mockedRequest.mockResolvedValue(ok({ sent: true }, 202));
-    await resendVerification('a@b.com');
-    expect(mockedRequest).toHaveBeenLastCalledWith('/api/auth/resend-verification', {
-      method: 'POST',
-      body: { email: 'a@b.com' },
-    });
-
     await forgotPassword('a@b.com');
     expect(mockedRequest).toHaveBeenLastCalledWith('/api/auth/forgot-password', {
       method: 'POST',

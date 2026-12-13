@@ -20,11 +20,9 @@ vi.mock('../api/auth-api.js', () => ({
   logout: vi.fn(),
   clearAccessToken: vi.fn(),
   login: vi.fn(),
-  resendVerification: vi.fn(),
 }));
 
 const mockedLogin = vi.mocked(authApi.login);
-const mockedResend = vi.mocked(authApi.resendVerification);
 
 const user: PublicUser = {
   id: '3f1c9e2a-0000-4000-8000-000000000001',
@@ -141,11 +139,10 @@ describe('login screen', () => {
     );
   });
 
-  it('shows the verify-first state with a working resend action (FR-006)', async () => {
+  it('keeps an unverified-account error visible without a resend action', async () => {
     mockedLogin.mockRejectedValue(
       new ApiError('AUTH_EMAIL_NOT_VERIFIED', 'Please verify your email before signing in.'),
     );
-    mockedResend.mockResolvedValue({ sent: true });
     renderLogin();
 
     await fillAndSubmit('unverified@user.test', 'whatever-1');
@@ -154,13 +151,19 @@ describe('login screen', () => {
       'Please verify your email before signing in.',
     );
     expect(screen.queryByTestId('resend-confirmation')).not.toBeInTheDocument();
+    expect(screen.queryByText('Resend verification email')).not.toBeInTheDocument();
+  });
 
-    await userEvent.click(screen.getByRole('button', { name: 'Resend verification email' }));
+  it('can reveal and hide the password with the eye toggle', async () => {
+    renderLogin();
+    const password = screen.getByLabelText('Password');
+    expect(password).toHaveAttribute('type', 'password');
 
-    expect(mockedResend).toHaveBeenCalledWith('unverified@user.test');
-    expect(await screen.findByTestId('resend-confirmation')).toHaveTextContent(
-      'If that email address can be verified, a new link has been sent.',
-    );
+    await userEvent.click(screen.getByRole('button', { name: 'Show password' }));
+    expect(password).toHaveAttribute('type', 'text');
+
+    await userEvent.click(screen.getByRole('button', { name: 'Hide password' }));
+    expect(password).toHaveAttribute('type', 'password');
   });
 
   it('shows the disabled-account message on AUTH_ACCOUNT_DISABLED', async () => {

@@ -12,6 +12,7 @@ import { fieldErrorsFromApi, useMiniForm } from '../../../lib/form.js';
 import * as authApi from '../api/auth-api.js';
 import { passwordRuleViolations } from './password-rules.js';
 import { AuthLayout } from './auth-layout.js';
+import { CodeInput } from './code-input.js';
 
 type Banner = { message: string; correlationId: string | null };
 
@@ -140,19 +141,14 @@ export function ResetScreen(): JSX.Element {
             ))}
           </div>
           <div className="auth-field">
-            <label htmlFor="reset-code">6-digit code</label>
-            <input
-              id="reset-code"
-              name="code"
-              type="text"
-              inputMode="numeric"
-              autoComplete="one-time-code"
-              maxLength={6}
+            <span className="auth-code-label" id="reset-code-label">
+              6-digit code
+            </span>
+            <CodeInput
               value={form.values.code}
-              onChange={(event) =>
-                form.setValue('code', event.target.value.replace(/[^0-9]/g, ''))
-              }
-              aria-describedby={form.fieldErrors.code !== undefined ? codeErrorId : undefined}
+              onChange={(value) => form.setValue('code', value)}
+              labelledBy="reset-code-label"
+              describedBy={form.fieldErrors.code !== undefined ? codeErrorId : undefined}
             />
             {form.fieldErrors.code?.map((message) => (
               <p key={message} id={codeErrorId} role="alert" className="auth-field-error">

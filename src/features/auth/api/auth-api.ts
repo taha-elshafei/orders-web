@@ -42,24 +42,6 @@ export async function register(input: RegisterInput): Promise<{ user: PublicUser
   return { user: result.data.user };
 }
 
-/** POST /api/auth/verify-email → 200 { verified: true } (emailed 6-digit code). */
-export async function verifyEmail(input: { email: string; code: string }): Promise<{ verified: true }> {
-  const result = await request<{ verified: true }>('/api/auth/verify-email', {
-    method: 'POST',
-    body: input,
-  });
-  return { verified: result.data.verified };
-}
-
-/** POST /api/auth/resend-verification → always 202 { sent: true }. */
-export async function resendVerification(email: string): Promise<{ sent: true }> {
-  await request<{ sent: true }>('/api/auth/resend-verification', {
-    method: 'POST',
-    body: { email },
-  });
-  return { sent: true };
-}
-
 /**
  * POST /api/auth/login → 200 { user, accessToken, refreshToken }.
  * Stores the access token in memory; IGNORES the body's refreshToken — the

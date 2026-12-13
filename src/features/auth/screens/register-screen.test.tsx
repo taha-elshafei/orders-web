@@ -4,8 +4,7 @@
 // the server stays the source of truth (constitution I).
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import type { JSX } from 'react';
-import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
+import { MemoryRouter, Route, Routes } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from '../../../lib/api-error.js';
 import * as authApi from '../api/auth-api.js';
@@ -22,18 +21,12 @@ vi.mock('../api/auth-api.js', () => ({
 
 const mockedRegister = vi.mocked(authApi.register);
 
-function VerifyStub(): JSX.Element {
-  const location = useLocation();
-  return <section data-testid="verify-stub">{location.search}</section>;
-}
-
 function renderRegister(initialPath = '/register'): void {
   render(
     <MemoryRouter initialEntries={[initialPath]}>
       <SessionProvider>
         <Routes>
           <Route path="/register" element={<RegisterScreen />} />
-          <Route path="/verify" element={<VerifyStub />} />
           <Route path="/login" element={<section data-testid="login-stub">login</section>} />
         </Routes>
       </SessionProvider>
@@ -102,7 +95,7 @@ describe('register screen', () => {
     expect(mockedRegister).not.toHaveBeenCalled();
   });
 
-  it('moves to the code screen with the email on success', async () => {
+  it('lands on the sign-in screen after success (no verification step)', async () => {
     mockedRegister.mockResolvedValue({
       user: {
         id: '3f1c9e2a-0000-4000-8000-000000000002',
@@ -116,9 +109,21 @@ describe('register screen', () => {
 
     await fillAndSubmit('New User', 'fresh@user.test', 'passw0rd9');
 
-    const stub = await screen.findByTestId('verify-stub');
-    expect(stub).toHaveTextContent('email=fresh%40user.test');
+    const stub = await screen.findByTestId('login-stub');
+    expect(stub).toBeInTheDocument();
     expect(mockedRegister).toHaveBeenCalledTimes(1);
+  });
+
+  it('can reveal and hide the password with the eye toggle', async () => {
+    renderRegister();
+    const password = screen.getByLabelText('Password');
+    expect(password).toHaveAttribute('type', 'password');
+
+    await userEvent.click(screen.getByRole('button', { name: 'Show password' }));
+    expect(password).toHaveAttribute('type', 'text');
+
+    await userEvent.click(screen.getByRole('button', { name: 'Hide password' }));
+    expect(password).toHaveAttribute('type', 'password');
   });
 
   it('locks submission while in flight — one request only (FR-011)', async () => {
@@ -166,7 +171,7 @@ describe('register screen', () => {
         emailVerified: false,
       },
     });
-    await waitFor(() => expect(screen.getByTestId('verify-stub')).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByTestId('login-stub')).toBeInTheDocument());
   });
 
   it('shows the duplicate-email banner with a go-to-sign-in action', async () => {

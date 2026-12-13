@@ -2,8 +2,8 @@
  * Register screen (T021) — US2. Client checks MIRROR the API's field rules
  * (research R5, FR-001): advisory-blocking guidance BEFORE submission, with
  * the server still the source of truth (constitution I) — its VALIDATION_ERROR
- * details render verbatim (FR-015). Success shows "check your inbox"; the
- * account exists but is NOT signed in until the email is verified (US3).
+ * details render verbatim (FR-015). Registration signs the user in right away
+ * (no email verification step), so success lands on the sign-in screen.
  */
 import { useState } from 'react';
 import type { JSX } from 'react';
@@ -13,6 +13,7 @@ import { fieldErrorsFromApi, useMiniForm, type FieldErrors } from '../../../lib/
 import * as authApi from '../api/auth-api.js';
 import { passwordRuleViolations } from './password-rules.js';
 import { AuthLayout } from './auth-layout.js';
+import { PasswordInput } from './password-input.js';
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -55,8 +56,8 @@ export function RegisterScreen(): JSX.Element {
         email: form.values.email.trim(),
         password: form.values.password,
       });
-      // The API emails a 6-digit code; the next screen collects it.
-      void navigate(`/verify?email=${encodeURIComponent(form.values.email.trim())}`);
+      // Accounts are verified on creation: no email code, go straight to sign-in.
+      void navigate('/login');
     } catch (error: unknown) {
       if (error instanceof ApiError) {
         setBanner({
@@ -138,14 +139,13 @@ export function RegisterScreen(): JSX.Element {
         </div>
         <div className="auth-field">
           <label htmlFor="register-password">Password</label>
-          <input
+          <PasswordInput
             id="register-password"
             name="password"
-            type="password"
             autoComplete="new-password"
             value={form.values.password}
-            onChange={(event) => form.setValue('password', event.target.value)}
-            aria-describedby={
+            onChange={(value) => form.setValue('password', value)}
+            describedBy={
               form.fieldErrors.password !== undefined ? passwordErrorId : undefined
             }
           />

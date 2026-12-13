@@ -9,7 +9,6 @@ import { ForgotScreen } from '../features/auth/screens/forgot-screen.js';
 import { LoginScreen } from '../features/auth/screens/login-screen.js';
 import { RegisterScreen } from '../features/auth/screens/register-screen.js';
 import { ResetScreen } from '../features/auth/screens/reset-screen.js';
-import { VerifyScreen } from '../features/auth/screens/verify-screen.js';
 import { RestaurantsListScreen } from '../features/catalog/screens/restaurants-list-screen.js';
 import { RestaurantMenuScreen } from '../features/catalog/screens/restaurant-menu-screen.js';
 import { DishDetailsScreen } from '../features/catalog/screens/dish-details-screen.js';
@@ -39,10 +38,6 @@ export function AppRoutes(): JSX.Element {
               <RegisterScreen />
             </RequireSignedOut>
           }
-        />
-        <Route
-          path="/verify"
-          element={<VerifyScreen />}
         />
         <Route
           path="/forgot"

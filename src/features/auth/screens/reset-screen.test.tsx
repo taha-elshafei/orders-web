@@ -1,7 +1,7 @@
 // Component tests: reset screen — 6-digit code + new password. The email is
 // pre-filled from `?email=`; the password mirror rules quote the exact
 // violated rule; invalid/expired codes offer a fresh-code path.
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -34,9 +34,17 @@ function renderReset(search = '?email=reset%40user.test'): void {
   );
 }
 
+async function typeCode(code: string): Promise<void> {
+  const userEv = userEvent.setup();
+  const boxes = screen.getAllByLabelText(/^Digit \d$/);
+  for (let index = 0; index < code.length && index < boxes.length; index += 1) {
+    await userEv.type(boxes[index]!, code[index]!);
+  }
+}
+
 async function fillAndSubmit(code: string, password: string): Promise<void> {
   const userEv = userEvent.setup();
-  if (code.length > 0) await userEv.type(screen.getByLabelText('6-digit code'), code);
+  if (code.length > 0) await typeCode(code);
   if (password.length > 0) {
     await userEv.type(screen.getByLabelText('New password'), password);
   }
@@ -123,12 +131,34 @@ describe('reset screen (6-digit code)', () => {
     );
   });
 
+  it('distributes a pasted 6-digit code across the boxes', async () => {
+    mockedReset.mockResolvedValue({ reset: true });
+    renderReset();
+
+    const boxes = screen.getAllByLabelText(/^Digit \d$/);
+    fireEvent.paste(boxes[0]!, {
+      clipboardData: { getData: () => '654321' },
+    });
+
+    expect(boxes.map((box) => (box as HTMLInputElement).value).join('')).toBe('654321');
+
+    const userEv = userEvent.setup();
+    await userEv.type(screen.getByLabelText('New password'), 'new-pass-99');
+    await userEv.click(screen.getByRole('button', { name: 'Set new password' }));
+
+    expect(mockedReset).toHaveBeenCalledWith({
+      email: 'reset@user.test',
+      code: '654321',
+      password: 'new-pass-99',
+    });
+  });
+
   it('shows a resetting state while the call is in flight (FR-011)', async () => {
     mockedReset.mockImplementation(() => new Promise<{ reset: true }>(() => undefined));
     renderReset();
 
+    await typeCode('123456');
     const userEv = userEvent.setup();
-    await userEv.type(screen.getByLabelText('6-digit code'), '123456');
     await userEv.type(screen.getByLabelText('New password'), 'new-pass-99');
     const button = screen.getByRole('button', { name: 'Set new password' });
     await userEv.click(button);

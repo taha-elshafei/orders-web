@@ -129,6 +129,32 @@ body {
     @apply w-full rounded-md border border-line bg-white px-3 py-2 text-base outline-none focus:border-primary focus:ring-2 focus:ring-primary/20;
   }
 
+  /* Password field with the show/hide eye toggle. */
+  .auth-password {
+    @apply relative;
+  }
+
+  .auth-screen .auth-password input {
+    @apply pr-11;
+  }
+
+  .auth-screen .auth-password-toggle {
+    @apply absolute top-1/2 right-2 mt-0 flex h-8 w-8 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full bg-transparent p-0 text-muted transition-colors hover:bg-black/5 hover:text-slate-700 focus:outline-2 focus:outline-offset-2 focus:outline-primary;
+  }
+
+  /* Six separate one-time-code boxes. */
+  .auth-code {
+    @apply mt-1 flex gap-2;
+  }
+
+  .auth-screen .auth-code input {
+    @apply w-full min-w-0 rounded-md border border-line bg-white py-2 text-center text-xl font-semibold tracking-widest outline-none focus:border-primary focus:ring-2 focus:ring-primary/20;
+  }
+
+  .auth-code-label {
+    @apply mb-1 block text-sm font-semibold;
+  }
+
   .auth-field-error {
     @apply mt-1 text-sm text-danger;
   }
