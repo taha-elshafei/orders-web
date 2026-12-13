@@ -280,6 +280,12 @@ body {
     @apply absolute -bottom-3 left-4 rounded-full border border-line/60 bg-white px-3 py-1 text-xs font-bold text-ink shadow-card;
   }
 
+  /* Photo cards clip their overflow, so the pill sits fully above the divider
+     instead of straddling it (straddling would cut it behind the border). */
+  .catalog-card-photo .catalog-cuisine {
+    @apply bottom-3;
+  }
+
   .catalog-card-body {
     @apply flex flex-1 flex-col gap-1 p-5 pt-7;
   }
